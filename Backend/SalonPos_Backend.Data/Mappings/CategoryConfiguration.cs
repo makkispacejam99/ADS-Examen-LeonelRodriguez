@@ -4,9 +4,9 @@ using SalonPos_Backend.Data.Models;
 
 namespace SalonPos_Backend.Data.Mappings;
 
-public class ServiceCategoryConfiguration : IEntityTypeConfiguration<ServiceCategory>
+public class CategoryConfiguration : IEntityTypeConfiguration<Category>
 {
-    public void Configure(EntityTypeBuilder<ServiceCategory> builder)
+    public void Configure(EntityTypeBuilder<Category> builder)
     {
         builder.ToTable("ServiceCategories");
         builder.HasKey(sc => sc.Id);

@@ -10,7 +10,7 @@ public class Service
     public bool IsActive { get; set; } = true;
 
     public int ServiceCategoryId { get; set; }
-    public ServiceCategory? ServiceCategory { get; set; }
+    public Category? ServiceCategory { get; set; }
 
     public ICollection<AppointmentDetail> AppointmentDetails { get; set; } = new List<AppointmentDetail>();
 }

@@ -2,7 +2,7 @@
 
 namespace SalonPos_Backend.Logic.Interfaces;
 
-public interface IServiceItemService
+public interface IServiceItem
 {
     Task<IEnumerable<Service>> GetAllAsync(int? categoryId = null, string? search = null);
     Task<Service> GetByIdAsync(int id);

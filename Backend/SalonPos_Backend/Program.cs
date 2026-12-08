@@ -18,8 +18,10 @@ builder.Services.AddScoped<BillingRules>();
 builder.Services.AddScoped<ScheduleRules>();
 builder.Services.AddScoped<ClientRules>();
 builder.Services.AddScoped<ServiceRules>();
-builder.Services.AddScoped<IClientService, ClientService>();
-builder.Services.AddScoped<IServiceItemService, ServiceItemService>();
+builder.Services.AddScoped<CategoryRules>();
+builder.Services.AddScoped<ICategory, CategoryService>();
+builder.Services.AddScoped<IClient, ClientService>();
+builder.Services.AddScoped<IServiceItem, ItemService>();
 
 
 builder.Services.AddCors(options =>

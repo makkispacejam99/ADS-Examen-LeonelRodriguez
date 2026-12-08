@@ -10,10 +10,10 @@ namespace SalonPos_Backend.Controllers;
 [Route("api/[controller]")]
 public class ServicesController : ControllerBase
 {
-    private readonly IServiceItemService _serviceItemService;
+    private readonly IServiceItem _serviceItemService;
     private readonly BillingRules _billingRules;
 
-    public ServicesController(IServiceItemService serviceItemService, BillingRules billingRules)
+    public ServicesController(IServiceItem serviceItemService, BillingRules billingRules)
     {
         _serviceItemService = serviceItemService;
         _billingRules = billingRules;

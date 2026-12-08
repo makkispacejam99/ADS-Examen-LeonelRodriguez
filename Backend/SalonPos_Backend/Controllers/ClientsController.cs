@@ -9,9 +9,9 @@ namespace SalonPos_Backend.Controllers;
 [Route("api/[controller]")]
 public class ClientsController : ControllerBase
 {
-    private readonly IClientService _clientService;
+    private readonly IClient _clientService;
 
-    public ClientsController(IClientService clientService)
+    public ClientsController(IClient clientService)
     {
         _clientService = clientService;
     }

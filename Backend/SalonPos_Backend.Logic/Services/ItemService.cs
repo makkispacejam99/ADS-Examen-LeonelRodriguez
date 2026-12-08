@@ -6,13 +6,13 @@ using SalonPos_Backend.Logic.Interfaces;
 
 namespace SalonPos_Backend.Logic.Services;
 
-public class ServiceItemService : IServiceItemService
+public class ItemService : IServiceItem
 {
     private readonly SalonPos_Backend.Data.DbContext _dbContext;
     private readonly BillingRules _billingRules;
     private readonly ServiceRules _serviceRules;
 
-    public ServiceItemService(
+    public ItemService(
         SalonPos_Backend.Data.DbContext dbContext,
         BillingRules billingRules,
         ServiceRules serviceRules)

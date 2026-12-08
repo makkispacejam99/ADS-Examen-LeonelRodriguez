@@ -6,7 +6,7 @@ using SalonPos_Backend.Logic.Interfaces;
 
 namespace SalonPos_Backend.Logic.Services;
 
-public class ClientService : IClientService
+public class ClientService : IClient
 {
     private readonly SalonPos_Backend.Data.DbContext _dbContext;
     private readonly ClientRules _clientRules;

@@ -2,7 +2,7 @@
 
 namespace SalonPos_Backend.Logic.Interfaces;
 
-public interface IClientService
+public interface IClient
 {
     Task<IEnumerable<Client>> GetAllAsync(string? search = null);
     Task<Client> GetByIdAsync(int id);

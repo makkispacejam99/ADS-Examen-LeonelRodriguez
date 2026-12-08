@@ -16,7 +16,7 @@ public class DbContext : Microsoft.EntityFrameworkCore.DbContext
     public DbSet<User> Users => Set<User>();
     public DbSet<Client> Clients => Set<Client>();
     public DbSet<Stylist> Stylists => Set<Stylist>();
-    public DbSet<ServiceCategory> ServiceCategories => Set<ServiceCategory>();
+    public DbSet<Category> ServiceCategories => Set<Category>();
     public DbSet<Service> Services => Set<Service>();
     public DbSet<Schedule> Schedules => Set<Schedule>();
     public DbSet<Appointment> Appointments => Set<Appointment>();
@@ -51,12 +51,12 @@ public class DbContext : Microsoft.EntityFrameworkCore.DbContext
             }
         );
 
-        modelBuilder.Entity<ServiceCategory>().HasData(
-            new ServiceCategory { Id = 1, Name = "Cortes y Peinados", Description = "Cortes de cabello, cepillado y peinados de evento" },
-            new ServiceCategory { Id = 2, Name = "Colorimetria", Description = "Tintes completos, retoques, balayage y luces" },
-            new ServiceCategory { Id = 3, Name = "Manicure y Pedicure", Description = "Cuidado de unas, acrilico, semipermanente y spa de pies" },
-            new ServiceCategory { Id = 4, Name = "Cuidado Facial", Description = "Limpieza profunda, hidratacion y mascarillas" },
-            new ServiceCategory { Id = 5, Name = "Tratamientos Capilares", Description = "Keratina, botox capilar y nutricion intensiva" }
+        modelBuilder.Entity<Category>().HasData(
+            new Category { Id = 1, Name = "Cortes y Peinados", Description = "Cortes de cabello, cepillado y peinados de evento" },
+            new Category { Id = 2, Name = "Colorimetria", Description = "Tintes completos, retoques, balayage y luces" },
+            new Category { Id = 3, Name = "Manicure y Pedicure", Description = "Cuidado de unas, acrilico, semipermanente y spa de pies" },
+            new Category { Id = 4, Name = "Cuidado Facial", Description = "Limpieza profunda, hidratacion y mascarillas" },
+            new Category { Id = 5, Name = "Tratamientos Capilares", Description = "Keratina, botox capilar y nutricion intensiva" }
         );
 
         modelBuilder.Entity<Client>().HasData(
