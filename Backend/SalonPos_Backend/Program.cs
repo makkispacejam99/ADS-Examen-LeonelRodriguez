@@ -1,4 +1,8 @@
 using Microsoft.EntityFrameworkCore;
+using SalonPos_Backend.Logic.Domain;
+using SalonPos_Backend.Logic.Interfaces;
+using SalonPos_Backend.Logic.Services;
+using SalonPos_Backend.Middleware;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -10,11 +14,31 @@ builder.Services.AddDbContext<SalonPos_Backend.Data.DbContext>(options =>
         connectionString,
         sqlOptions => sqlOptions.MigrationsAssembly(typeof(SalonPos_Backend.Data.DbContext).Assembly.GetName().Name)));
 
+builder.Services.AddScoped<BillingRules>();
+builder.Services.AddScoped<ScheduleRules>();
+builder.Services.AddScoped<ClientRules>();
+builder.Services.AddScoped<ServiceRules>();
+builder.Services.AddScoped<IClientService, ClientService>();
+builder.Services.AddScoped<IServiceItemService, ServiceItemService>();
+
+
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("FrontendPolicy", policy =>
+    {
+        policy.AllowAnyOrigin()
+              .AllowAnyHeader()
+              .AllowAnyMethod();
+    });
+});
+
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
 var app = builder.Build();
+
+app.UseMiddleware<ExceptionHandlingMiddleware>();
 
 if (app.Environment.IsDevelopment())
 {
@@ -23,6 +47,7 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+app.UseCors("FrontendPolicy");
 app.UseAuthorization();
 app.MapControllers();
 

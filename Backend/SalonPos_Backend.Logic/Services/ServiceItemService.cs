@@ -10,11 +10,16 @@ public class ServiceItemService : IServiceItemService
 {
     private readonly SalonPos_Backend.Data.DbContext _dbContext;
     private readonly BillingRules _billingRules;
+    private readonly ServiceRules _serviceRules;
 
-    public ServiceItemService(SalonPos_Backend.Data.DbContext dbContext, BillingRules billingRules)
+    public ServiceItemService(
+        SalonPos_Backend.Data.DbContext dbContext,
+        BillingRules billingRules,
+        ServiceRules serviceRules)
     {
         _dbContext = dbContext;
         _billingRules = billingRules;
+        _serviceRules = serviceRules;
     }
 
     public async Task<IEnumerable<Service>> GetAllAsync(int? categoryId = null, string? search = null)
@@ -58,10 +63,16 @@ public class ServiceItemService : IServiceItemService
     public async Task<Service> CreateAsync(Service service)
     {
         _billingRules.ValidateUnitPrice(service.Price);
-        await EnsureCategoryExistsAsync(service.ServiceCategoryId);
+        _serviceRules.ValidateDuration(service.DurationMinutes);
 
-        service.Name = service.Name.Trim();
-        service.Description = service.Description.Trim();
+        var normalizedName = _serviceRules.NormalizeName(service.Name);
+        var normalizedDescription = _serviceRules.NormalizeDescription(service.Description);
+
+        await EnsureCategoryExistsAndIsActiveAsync(service.ServiceCategoryId);
+        await EnsureServiceNameIsUniqueAsync(normalizedName);
+
+        service.Name = normalizedName;
+        service.Description = normalizedDescription;
         service.IsActive = true;
 
         _dbContext.Services.Add(service);
@@ -72,7 +83,12 @@ public class ServiceItemService : IServiceItemService
     public async Task<Service> UpdateAsync(int id, Service service)
     {
         _billingRules.ValidateUnitPrice(service.Price);
-        await EnsureCategoryExistsAsync(service.ServiceCategoryId);
+        _serviceRules.ValidateDuration(service.DurationMinutes);
+
+        var normalizedName = _serviceRules.NormalizeName(service.Name);
+        var normalizedDescription = _serviceRules.NormalizeDescription(service.Description);
+
+        await EnsureCategoryExistsAndIsActiveAsync(service.ServiceCategoryId);
 
         var existing = await _dbContext.Services.FirstOrDefaultAsync(s => s.Id == id);
 
@@ -81,8 +97,10 @@ public class ServiceItemService : IServiceItemService
             throw new EntityNotFoundException($"No se encontro el servicio con el id {id}.");
         }
 
-        existing.Name = service.Name.Trim();
-        existing.Description = service.Description.Trim();
+        await EnsureServiceNameIsUniqueAsync(normalizedName, id);
+
+        existing.Name = normalizedName;
+        existing.Description = normalizedDescription;
         existing.Price = service.Price;
         existing.DurationMinutes = service.DurationMinutes;
         existing.ServiceCategoryId = service.ServiceCategoryId;
@@ -101,17 +119,38 @@ public class ServiceItemService : IServiceItemService
             throw new EntityNotFoundException($"No se encontro el servicio con el id {id}.");
         }
 
+        var isUsedInDetails = await _dbContext.AppointmentDetails.AnyAsync(ad => ad.ServiceId == id);
+        if (isUsedInDetails)
+        {
+            throw new DomainRuleException("No se puede eliminar el servicio porque ya forma parte de citas o facturas registradas. Desactivelo en su lugar.");
+        }
+
         _dbContext.Services.Remove(existing);
         await _dbContext.SaveChangesAsync();
     }
 
-    private async Task EnsureCategoryExistsAsync(int categoryId)
+    private async Task EnsureCategoryExistsAndIsActiveAsync(int categoryId)
     {
-        var exists = await _dbContext.ServiceCategories.AnyAsync(sc => sc.Id == categoryId);
+        var exists = await _dbContext.ServiceCategories
+            .AsNoTracking()
+            .AnyAsync(sc => sc.Id == categoryId);
 
         if (!exists)
         {
             throw new EntityNotFoundException($"No se encontro la categoria de servicio con el id {categoryId}.");
+        }
+    }
+
+    private async Task EnsureServiceNameIsUniqueAsync(string serviceName, int? excludeId = null)
+    {
+        var normalizedName = serviceName.ToLower();
+        var exists = await _dbContext.Services.AnyAsync(s =>
+            s.Name.ToLower() == normalizedName &&
+            (!excludeId.HasValue || s.Id != excludeId.Value));
+
+        if (exists)
+        {
+            throw new DomainRuleException("Ya existe un servicio registrado con ese nombre.");
         }
     }
 }
