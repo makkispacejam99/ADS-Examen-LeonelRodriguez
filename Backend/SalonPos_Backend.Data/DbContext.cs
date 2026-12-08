@@ -23,6 +23,9 @@ public class DbContext : Microsoft.EntityFrameworkCore.DbContext
     public DbSet<AppointmentDetail> AppointmentDetails => Set<AppointmentDetail>();
     public DbSet<Sale> Sales => Set<Sale>();
     public DbSet<SaleDetail> SaleDetails => Set<SaleDetail>();
+    public DbSet<Supplier> Suppliers => Set<Supplier>();
+    public DbSet<Product> Products => Set<Product>();
+    public DbSet<RestockRequest> RestockRequests => Set<RestockRequest>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -67,6 +70,43 @@ public class DbContext : Microsoft.EntityFrameworkCore.DbContext
             entity.HasOne(d => d.Service)
                 .WithMany()
                 .HasForeignKey(d => d.ServiceId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<Supplier>(entity =>
+        {
+            entity.Property(s => s.Name).IsRequired().HasMaxLength(120);
+            entity.Property(s => s.ContactName).HasMaxLength(120);
+            entity.Property(s => s.Phone).HasMaxLength(30);
+            entity.Property(s => s.Email).HasMaxLength(120);
+        });
+
+        modelBuilder.Entity<Product>(entity =>
+        {
+            entity.Property(p => p.Name).IsRequired().HasMaxLength(120);
+            entity.Property(p => p.Category).IsRequired().HasMaxLength(30);
+            entity.Property(p => p.UnitCost).HasPrecision(18, 2);
+            entity.Property(p => p.SalePrice).HasPrecision(18, 2);
+
+            entity.HasOne(p => p.Supplier)
+                .WithMany(s => s.Products)
+                .HasForeignKey(p => p.SupplierId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<RestockRequest>(entity =>
+        {
+            entity.Property(r => r.Status).IsRequired().HasMaxLength(30);
+            entity.Property(r => r.Notes).HasMaxLength(500);
+
+            entity.HasOne(r => r.Product)
+                .WithMany(p => p.RestockRequests)
+                .HasForeignKey(r => r.ProductId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasOne(r => r.Supplier)
+                .WithMany(s => s.RestockRequests)
+                .HasForeignKey(r => r.SupplierId)
                 .OnDelete(DeleteBehavior.Restrict);
         });
 

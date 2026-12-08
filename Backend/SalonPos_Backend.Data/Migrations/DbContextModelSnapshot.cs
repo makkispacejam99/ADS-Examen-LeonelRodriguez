@@ -242,6 +242,99 @@ namespace SalonPos_Backend.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("SalonPos_Backend.Data.Models.Product", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Category")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("CurrentStock")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("MinimumStock")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
+                    b.Property<decimal>("SalePrice")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<int>("SupplierId")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("UnitCost")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SupplierId");
+
+                    b.ToTable("Products");
+                });
+
+            modelBuilder.Entity("SalonPos_Backend.Data.Models.RestockRequest", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Notes")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<int>("ProductId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Quantity")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("ReceivedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("RequestedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<int>("SupplierId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ProductId");
+
+                    b.HasIndex("SupplierId");
+
+                    b.ToTable("RestockRequests");
+                });
+
             modelBuilder.Entity("SalonPos_Backend.Data.Models.Role", b =>
                 {
                     b.Property<int>("Id")
@@ -586,6 +679,42 @@ namespace SalonPos_Backend.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("SalonPos_Backend.Data.Models.Supplier", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("ContactName")
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Email")
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
+                    b.Property<string>("Phone")
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Suppliers");
+                });
+
             modelBuilder.Entity("SalonPos_Backend.Data.Models.User", b =>
                 {
                     b.Property<int>("Id")
@@ -678,6 +807,36 @@ namespace SalonPos_Backend.Data.Migrations
                     b.Navigation("Service");
                 });
 
+            modelBuilder.Entity("SalonPos_Backend.Data.Models.Product", b =>
+                {
+                    b.HasOne("SalonPos_Backend.Data.Models.Supplier", "Supplier")
+                        .WithMany("Products")
+                        .HasForeignKey("SupplierId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Supplier");
+                });
+
+            modelBuilder.Entity("SalonPos_Backend.Data.Models.RestockRequest", b =>
+                {
+                    b.HasOne("SalonPos_Backend.Data.Models.Product", "Product")
+                        .WithMany("RestockRequests")
+                        .HasForeignKey("ProductId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SalonPos_Backend.Data.Models.Supplier", "Supplier")
+                        .WithMany("RestockRequests")
+                        .HasForeignKey("SupplierId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Product");
+
+                    b.Navigation("Supplier");
+                });
+
             modelBuilder.Entity("SalonPos_Backend.Data.Models.Sale", b =>
                 {
                     b.HasOne("SalonPos_Backend.Data.Models.Appointment", "Appointment")
@@ -763,6 +922,11 @@ namespace SalonPos_Backend.Data.Migrations
                     b.Navigation("Appointments");
                 });
 
+            modelBuilder.Entity("SalonPos_Backend.Data.Models.Product", b =>
+                {
+                    b.Navigation("RestockRequests");
+                });
+
             modelBuilder.Entity("SalonPos_Backend.Data.Models.Role", b =>
                 {
                     b.Navigation("Users");
@@ -783,6 +947,13 @@ namespace SalonPos_Backend.Data.Migrations
                     b.Navigation("Appointments");
 
                     b.Navigation("Schedules");
+                });
+
+            modelBuilder.Entity("SalonPos_Backend.Data.Models.Supplier", b =>
+                {
+                    b.Navigation("Products");
+
+                    b.Navigation("RestockRequests");
                 });
 
             modelBuilder.Entity("SalonPos_Backend.Data.Models.User", b =>
