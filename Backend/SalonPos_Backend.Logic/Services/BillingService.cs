@@ -55,8 +55,11 @@ public class BillingService : IBillingService
             clientId = appointment.ClientId;
         }
 
-        var clientExists = await _dbContext.Clients.AnyAsync(c => c.Id == clientId);
-        if (!clientExists)
+        var client = await _dbContext.Clients
+            .AsNoTracking()
+            .FirstOrDefaultAsync(c => c.Id == clientId);
+
+        if (client is null)
         {
             throw new EntityNotFoundException($"No se encontro el cliente con el id {clientId}.");
         }
@@ -96,6 +99,7 @@ public class BillingService : IBillingService
         var sale = new Sale
         {
             CreatedAt = DateTime.Now,
+            Status = InvoiceVoidRules.StatusIssued,
             PaymentMethod = normalizedMethod,
             PaymentReference = normalizedReference,
             SubtotalAmount = totals.SubtotalAmount,
@@ -130,13 +134,14 @@ public class BillingService : IBillingService
         _dbContext.Sales.Add(sale);
         await _dbContext.SaveChangesAsync();
 
-        return MapToSaleResponse(sale, services, appointment?.Status ?? "Directa");
+        return MapToSaleResponse(sale, client.FullName, services, appointment?.Status ?? "Directa");
     }
 
     public async Task<SaleResponseDto?> GetSaleByIdAsync(int saleId)
     {
         var sale = await _dbContext.Sales
             .AsNoTracking()
+            .Include(s => s.Client)
             .Include(s => s.Appointment)
             .Include(s => s.Details)
                 .ThenInclude(d => d.Service)
@@ -151,7 +156,104 @@ public class BillingService : IBillingService
             .GroupBy(d => d.ServiceId)
             .ToDictionary(g => g.Key, g => g.First().Service);
 
-        return MapToSaleResponse(sale, serviceMap, sale.Appointment?.Status ?? "Directa");
+        return MapToSaleResponse(
+            sale,
+            sale.Client?.FullName ?? string.Empty,
+            serviceMap,
+            sale.Appointment?.Status ?? "Directa");
+    }
+
+    public async Task<List<SaleHistoryItemDto>> GetSalesHistoryAsync(
+        string? status = null,
+        string? paymentMethod = null,
+        DateTime? fromDate = null,
+        DateTime? toDate = null)
+    {
+        var query = _dbContext.Sales
+            .AsNoTracking()
+            .Include(s => s.Client)
+            .Include(s => s.Details)
+            .AsQueryable();
+
+        if (!string.IsNullOrWhiteSpace(status))
+        {
+            var normalizedStatus = status.Trim();
+            query = query.Where(s => s.Status == normalizedStatus);
+        }
+
+        if (!string.IsNullOrWhiteSpace(paymentMethod))
+        {
+            var normalizedMethod = _billingRules.NormalizePaymentMethod(paymentMethod);
+            query = query.Where(s => s.PaymentMethod == normalizedMethod);
+        }
+
+        if (fromDate.HasValue)
+        {
+            query = query.Where(s => s.CreatedAt >= fromDate.Value);
+        }
+
+        if (toDate.HasValue)
+        {
+            query = query.Where(s => s.CreatedAt <= toDate.Value);
+        }
+
+        return await query
+            .OrderByDescending(s => s.CreatedAt)
+            .ThenByDescending(s => s.Id)
+            .Select(s => new SaleHistoryItemDto
+            {
+                Id = s.Id,
+                CreatedAt = s.CreatedAt,
+                Status = s.Status,
+                AppointmentId = s.AppointmentId,
+                ClientId = s.ClientId,
+                ClientName = s.Client != null ? s.Client.FullName : string.Empty,
+                PaymentMethod = s.PaymentMethod,
+                PaymentReference = s.PaymentReference,
+                SubtotalAmount = s.SubtotalAmount,
+                TaxAmount = s.TaxAmount,
+                TotalAmount = s.TotalAmount,
+                ItemsCount = s.Details.Sum(d => d.Quantity),
+                VoidReason = s.VoidReason
+            })
+            .ToListAsync();
+    }
+
+    public async Task<VoidSaleResponseDto> VoidSaleAsync(int saleId, VoidSaleRequestDto request)
+    {
+        var sale = await _dbContext.Sales
+            .FirstOrDefaultAsync(s => s.Id == saleId);
+
+        if (sale is null)
+        {
+            throw new EntityNotFoundException($"No se encontro la factura con el id {saleId}.");
+        }
+
+        InvoiceVoidRules.ValidateVoid(
+            sale.Status,
+            request.VoidReason,
+            request.VoidNotes);
+
+        var normalizedReason = InvoiceVoidRules.NormalizeAndValidateReason(request.VoidReason);
+        var normalizedNotes = string.IsNullOrWhiteSpace(request.VoidNotes)
+            ? null
+            : request.VoidNotes.Trim();
+
+        sale.Status = InvoiceVoidRules.StatusVoided;
+        sale.VoidedAt = DateTime.Now;
+        sale.VoidReason = normalizedReason;
+        sale.VoidNotes = normalizedNotes;
+
+        await _dbContext.SaveChangesAsync();
+
+        return new VoidSaleResponseDto
+        {
+            SaleId = sale.Id,
+            Status = sale.Status,
+            VoidedAt = sale.VoidedAt.Value,
+            VoidReason = sale.VoidReason,
+            VoidNotes = sale.VoidNotes
+        };
     }
 
     public async Task<CancelAppointmentResponseDto> CancelAppointmentAsync(
@@ -219,6 +321,7 @@ public class BillingService : IBillingService
 
     private static SaleResponseDto MapToSaleResponse(
         Sale sale,
+        string clientName,
         IReadOnlyDictionary<int, Service> services,
         string appointmentStatus)
     {
@@ -226,9 +329,11 @@ public class BillingService : IBillingService
         {
             Id = sale.Id,
             CreatedAt = sale.CreatedAt,
+            Status = sale.Status,
             AppointmentId = sale.AppointmentId,
             AppointmentStatus = appointmentStatus,
             ClientId = sale.ClientId,
+            ClientName = clientName,
             PaymentMethod = sale.PaymentMethod,
             PaymentReference = sale.PaymentReference,
             SubtotalAmount = sale.SubtotalAmount,
@@ -237,6 +342,9 @@ public class BillingService : IBillingService
             AmountReceived = sale.AmountReceived,
             ChangeAmount = sale.ChangeAmount,
             Notes = sale.Notes,
+            VoidedAt = sale.VoidedAt,
+            VoidReason = sale.VoidReason,
+            VoidNotes = sale.VoidNotes,
             Details = sale.Details.Select(d => new SaleDetailResponseDto
             {
                 Id = d.Id,

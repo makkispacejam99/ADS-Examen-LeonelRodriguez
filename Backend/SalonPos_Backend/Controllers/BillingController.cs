@@ -15,6 +15,17 @@ public class BillingController : ControllerBase
         _billingService = billingService;
     }
 
+    [HttpGet("sales")]
+    public async Task<ActionResult<List<SaleHistoryItemDto>>> GetSalesHistory(
+        [FromQuery] string? status = null,
+        [FromQuery] string? paymentMethod = null,
+        [FromQuery] DateTime? fromDate = null,
+        [FromQuery] DateTime? toDate = null)
+    {
+        var sales = await _billingService.GetSalesHistoryAsync(status, paymentMethod, fromDate, toDate);
+        return Ok(sales);
+    }
+
     [HttpPost("sales")]
     public async Task<ActionResult<SaleResponseDto>> CreateSale([FromBody] CreateSaleRequestDto request)
     {
@@ -32,6 +43,15 @@ public class BillingController : ControllerBase
         }
 
         return Ok(sale);
+    }
+
+    [HttpPost("sales/{saleId:int}/void")]
+    public async Task<ActionResult<VoidSaleResponseDto>> VoidSale(
+        int saleId,
+        [FromBody] VoidSaleRequestDto request)
+    {
+        var result = await _billingService.VoidSaleAsync(saleId, request);
+        return Ok(result);
     }
 
     [HttpPost("appointments/{appointmentId:int}/cancel")]

@@ -21,9 +21,11 @@ public sealed class SaleResponseDto
 {
     public int Id { get; set; }
     public DateTime CreatedAt { get; set; }
+    public string Status { get; set; } = "Emitida";
     public int? AppointmentId { get; set; }
     public string AppointmentStatus { get; set; } = string.Empty;
     public int ClientId { get; set; }
+    public string ClientName { get; set; } = string.Empty;
     public string PaymentMethod { get; set; } = string.Empty;
     public string? PaymentReference { get; set; }
     public decimal SubtotalAmount { get; set; }
@@ -32,7 +34,42 @@ public sealed class SaleResponseDto
     public decimal AmountReceived { get; set; }
     public decimal ChangeAmount { get; set; }
     public string Notes { get; set; } = string.Empty;
+    public DateTime? VoidedAt { get; set; }
+    public string? VoidReason { get; set; }
+    public string? VoidNotes { get; set; }
     public List<SaleDetailResponseDto> Details { get; set; } = new();
+}
+
+public sealed class SaleHistoryItemDto
+{
+    public int Id { get; set; }
+    public DateTime CreatedAt { get; set; }
+    public string Status { get; set; } = "Emitida";
+    public int? AppointmentId { get; set; }
+    public int ClientId { get; set; }
+    public string ClientName { get; set; } = string.Empty;
+    public string PaymentMethod { get; set; } = string.Empty;
+    public string? PaymentReference { get; set; }
+    public decimal SubtotalAmount { get; set; }
+    public decimal TaxAmount { get; set; }
+    public decimal TotalAmount { get; set; }
+    public int ItemsCount { get; set; }
+    public string? VoidReason { get; set; }
+}
+
+public sealed class VoidSaleRequestDto
+{
+    public string VoidReason { get; set; } = string.Empty;
+    public string? VoidNotes { get; set; }
+}
+
+public sealed class VoidSaleResponseDto
+{
+    public int SaleId { get; set; }
+    public string Status { get; set; } = "Anulada";
+    public DateTime VoidedAt { get; set; }
+    public string VoidReason { get; set; } = string.Empty;
+    public string? VoidNotes { get; set; }
 }
 
 public sealed class SaleDetailResponseDto
