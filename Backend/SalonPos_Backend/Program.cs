@@ -22,6 +22,7 @@ builder.Services.AddScoped<CategoryRules>();
 builder.Services.AddScoped<StylistRules>();
 builder.Services.AddScoped<ScheduleRules>();
 builder.Services.AddScoped<AppointmentRules>();
+builder.Services.AddScoped<IBillingService, BillingService>();
 builder.Services.AddScoped<IAppointmentService, AppointmentService>();
 builder.Services.AddScoped<IStylistService, StylistService>();
 builder.Services.AddScoped<IScheduleService, ScheduleService>();
