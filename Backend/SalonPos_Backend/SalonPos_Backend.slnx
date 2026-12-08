@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="../SalonPos_Backend.Data/SalonPos_Backend.Data.csproj" />
+  <Project Path="../SalonPos_Backend.Logic/SalonPos_Backend.Logic.csproj" />
+  <Project Path="SalonPos_Backend.csproj" />
+</Solution>
