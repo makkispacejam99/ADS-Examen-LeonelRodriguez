@@ -21,9 +21,55 @@ public class DbContext : Microsoft.EntityFrameworkCore.DbContext
     public DbSet<Schedule> Schedules => Set<Schedule>();
     public DbSet<Appointment> Appointments => Set<Appointment>();
     public DbSet<AppointmentDetail> AppointmentDetails => Set<AppointmentDetail>();
+    public DbSet<Sale> Sales => Set<Sale>();
+    public DbSet<SaleDetail> SaleDetails => Set<SaleDetail>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        modelBuilder.Entity<Appointment>(entity =>
+        {
+            entity.Property(a => a.CancellationReason).HasMaxLength(50);
+            entity.Property(a => a.CancellationNotes).HasMaxLength(500);
+        });
+
+        modelBuilder.Entity<Sale>(entity =>
+        {
+            entity.Property(s => s.PaymentMethod).IsRequired().HasMaxLength(30);
+            entity.Property(s => s.PaymentReference).HasMaxLength(100);
+            entity.Property(s => s.Notes).HasMaxLength(500);
+            entity.Property(s => s.SubtotalAmount).HasPrecision(18, 2);
+            entity.Property(s => s.TaxAmount).HasPrecision(18, 2);
+            entity.Property(s => s.TotalAmount).HasPrecision(18, 2);
+            entity.Property(s => s.AmountReceived).HasPrecision(18, 2);
+            entity.Property(s => s.ChangeAmount).HasPrecision(18, 2);
+
+            entity.HasOne(s => s.Appointment)
+                .WithMany()
+                .HasForeignKey(s => s.AppointmentId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasOne(s => s.Client)
+                .WithMany()
+                .HasForeignKey(s => s.ClientId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<SaleDetail>(entity =>
+        {
+            entity.Property(d => d.UnitPrice).HasPrecision(18, 2);
+            entity.Property(d => d.Subtotal).HasPrecision(18, 2);
+
+            entity.HasOne(d => d.Sale)
+                .WithMany(s => s.Details)
+                .HasForeignKey(d => d.SaleId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasOne(d => d.Service)
+                .WithMany()
+                .HasForeignKey(d => d.ServiceId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
         base.OnModelCreating(modelBuilder);
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(DbContext).Assembly);
         SeedInitialData(modelBuilder);
