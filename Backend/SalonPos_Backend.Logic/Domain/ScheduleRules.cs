@@ -1,40 +1,74 @@
-﻿using SalonPos_Backend.Logic.Exceptions;
+﻿using System.Globalization;
+using System.Text;
+using System.Text.RegularExpressions;
+using SalonPos_Backend.Logic.Exceptions;
 
 namespace SalonPos_Backend.Logic.Domain;
 
 public class ScheduleRules
 {
-    public bool ValidateTimeRange(TimeSpan startTime, TimeSpan endTime)
+    private static readonly Dictionary<string, string> AllowedDays = new(StringComparer.Ordinal)
     {
-        try
-        {
-            if (endTime <= startTime)
-            {
-                throw new DomainRuleException("La hora de fin debe ser mayor que la hora de inicio.");
-            }
+        ["lunes"] = "Lunes",
+        ["martes"] = "Martes",
+        ["miercoles"] = "Miercoles",
+        ["jueves"] = "Jueves",
+        ["viernes"] = "Viernes",
+        ["sabado"] = "Sabado",
+        ["domingo"] = "Domingo"
+    };
 
-            return true;
-        }
-        catch (DomainRuleException)
+    public string NormalizeDayOfWeek(string dayOfWeek)
+    {
+        if (string.IsNullOrWhiteSpace(dayOfWeek))
         {
-            throw;
+            throw new DomainRuleException("El dia de la semana es obligatorio.");
+        }
+
+        var cleaned = Regex.Replace(dayOfWeek.Trim(), @"\s+", " ");
+        var withoutAccents = RemoveAccents(cleaned).ToLowerInvariant();
+
+        if (!AllowedDays.TryGetValue(withoutAccents, out var canonicalDay))
+        {
+            throw new DomainRuleException("El dia de la semana no es valido. Use Lunes, Martes, Miercoles, Jueves, Viernes, Sabado o Domingo.");
+        }
+
+        return canonicalDay;
+    }
+
+    public void ValidateTimeRange(TimeSpan startTime, TimeSpan endTime)
+    {
+        if (startTime >= endTime)
+        {
+            throw new DomainRuleException("La hora de inicio debe ser menor que la hora de fin.");
+        }
+
+        var duration = endTime - startTime;
+        if (duration.TotalMinutes < 30)
+        {
+            throw new DomainRuleException("El bloque de horario debe tener al menos 30 minutos de duracion.");
         }
     }
 
-    public bool ValidateAppointmentDate(DateTime appointmentDate)
+    public bool HasOverlap(TimeSpan startA, TimeSpan endA, TimeSpan startB, TimeSpan endB)
     {
-        try
-        {
-            if (appointmentDate == default)
-            {
-                throw new DomainRuleException("La fecha de la cita es obligatoria.");
-            }
+        return startA < endB && startB < endA;
+    }
 
-            return true;
-        }
-        catch (DomainRuleException)
+    private static string RemoveAccents(string value)
+    {
+        var normalized = value.Normalize(NormalizationForm.FormD);
+        var builder = new StringBuilder(normalized.Length);
+
+        foreach (var ch in normalized)
         {
-            throw;
+            var category = CharUnicodeInfo.GetUnicodeCategory(ch);
+            if (category != UnicodeCategory.NonSpacingMark)
+            {
+                builder.Append(ch);
+            }
         }
+
+        return builder.ToString().Normalize(NormalizationForm.FormC);
     }
 }

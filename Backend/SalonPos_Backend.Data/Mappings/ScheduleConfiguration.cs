@@ -9,14 +9,27 @@ public class ScheduleConfiguration : IEntityTypeConfiguration<Schedule>
     public void Configure(EntityTypeBuilder<Schedule> builder)
     {
         builder.ToTable("Schedules");
-        builder.HasKey(sc => sc.Id);
-        builder.Property(sc => sc.DayOfWeek).IsRequired();
-        builder.Property(sc => sc.StartTime).IsRequired();
-        builder.Property(sc => sc.EndTime).IsRequired();
+        builder.HasKey(sh => sh.Id);
 
-        builder.HasOne(sc => sc.Stylist)
-            .WithMany(st => st.Schedules)
-            .HasForeignKey(sc => sc.StylistId)
-            .OnDelete(DeleteBehavior.Cascade);
+        builder.Property(sh => sh.StylistId)
+            .IsRequired();
+
+        builder.Property(sh => sh.DayOfWeek)
+            .IsRequired()
+            .HasMaxLength(25);
+
+        builder.Property(sh => sh.StartTime)
+            .IsRequired();
+
+        builder.Property(sh => sh.EndTime)
+            .IsRequired();
+
+        builder.Property(sh => sh.IsAvailable)
+            .IsRequired();
+
+        builder.HasOne(sh => sh.Stylist)
+            .WithMany(s => s.Schedules)
+            .HasForeignKey(sh => sh.StylistId)
+            .OnDelete(DeleteBehavior.Restrict);
     }
 }

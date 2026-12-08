@@ -98,6 +98,61 @@ namespace SalonPos_Backend.Data.Migrations
                     b.ToTable("AppointmentDetails", (string)null);
                 });
 
+            modelBuilder.Entity("SalonPos_Backend.Data.Models.Category", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("nvarchar(80)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("ServiceCategories", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            Description = "Cortes de cabello, cepillado y peinados de evento",
+                            Name = "Cortes y Peinados"
+                        },
+                        new
+                        {
+                            Id = 2,
+                            Description = "Tintes completos, retoques, balayage y luces",
+                            Name = "Colorimetria"
+                        },
+                        new
+                        {
+                            Id = 3,
+                            Description = "Cuidado de unas, acrilico, semipermanente y spa de pies",
+                            Name = "Manicure y Pedicure"
+                        },
+                        new
+                        {
+                            Id = 4,
+                            Description = "Limpieza profunda, hidratacion y mascarillas",
+                            Name = "Cuidado Facial"
+                        },
+                        new
+                        {
+                            Id = 5,
+                            Description = "Keratina, botox capilar y nutricion intensiva",
+                            Name = "Tratamientos Capilares"
+                        });
+                });
+
             modelBuilder.Entity("SalonPos_Backend.Data.Models.Client", b =>
                 {
                     b.Property<int>("Id")
@@ -230,8 +285,10 @@ namespace SalonPos_Backend.Data.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
-                    b.Property<int>("DayOfWeek")
-                        .HasColumnType("int");
+                    b.Property<string>("DayOfWeek")
+                        .IsRequired()
+                        .HasMaxLength(25)
+                        .HasColumnType("nvarchar(25)");
 
                     b.Property<TimeSpan>("EndTime")
                         .HasColumnType("time");
@@ -338,61 +395,6 @@ namespace SalonPos_Backend.Data.Migrations
                             Name = "Alisado de Keratina",
                             Price = 1600.00m,
                             ServiceCategoryId = 5
-                        });
-                });
-
-            modelBuilder.Entity("SalonPos_Backend.Data.Models.ServiceCategory", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-
-                    b.Property<string>("Description")
-                        .IsRequired()
-                        .HasMaxLength(200)
-                        .HasColumnType("nvarchar(200)");
-
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasMaxLength(80)
-                        .HasColumnType("nvarchar(80)");
-
-                    b.HasKey("Id");
-
-                    b.ToTable("ServiceCategories", (string)null);
-
-                    b.HasData(
-                        new
-                        {
-                            Id = 1,
-                            Description = "Cortes de cabello, cepillado y peinados de evento",
-                            Name = "Cortes y Peinados"
-                        },
-                        new
-                        {
-                            Id = 2,
-                            Description = "Tintes completos, retoques, balayage y luces",
-                            Name = "Colorimetria"
-                        },
-                        new
-                        {
-                            Id = 3,
-                            Description = "Cuidado de unas, acrilico, semipermanente y spa de pies",
-                            Name = "Manicure y Pedicure"
-                        },
-                        new
-                        {
-                            Id = 4,
-                            Description = "Limpieza profunda, hidratacion y mascarillas",
-                            Name = "Cuidado Facial"
-                        },
-                        new
-                        {
-                            Id = 5,
-                            Description = "Keratina, botox capilar y nutricion intensiva",
-                            Name = "Tratamientos Capilares"
                         });
                 });
 
@@ -566,7 +568,7 @@ namespace SalonPos_Backend.Data.Migrations
                     b.HasOne("SalonPos_Backend.Data.Models.Stylist", "Stylist")
                         .WithMany("Schedules")
                         .HasForeignKey("StylistId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.Navigation("Stylist");
@@ -574,7 +576,7 @@ namespace SalonPos_Backend.Data.Migrations
 
             modelBuilder.Entity("SalonPos_Backend.Data.Models.Service", b =>
                 {
-                    b.HasOne("SalonPos_Backend.Data.Models.ServiceCategory", "ServiceCategory")
+                    b.HasOne("SalonPos_Backend.Data.Models.Category", "ServiceCategory")
                         .WithMany("Services")
                         .HasForeignKey("ServiceCategoryId")
                         .OnDelete(DeleteBehavior.Restrict)
@@ -599,6 +601,11 @@ namespace SalonPos_Backend.Data.Migrations
                     b.Navigation("Details");
                 });
 
+            modelBuilder.Entity("SalonPos_Backend.Data.Models.Category", b =>
+                {
+                    b.Navigation("Services");
+                });
+
             modelBuilder.Entity("SalonPos_Backend.Data.Models.Client", b =>
                 {
                     b.Navigation("Appointments");
@@ -612,11 +619,6 @@ namespace SalonPos_Backend.Data.Migrations
             modelBuilder.Entity("SalonPos_Backend.Data.Models.Service", b =>
                 {
                     b.Navigation("AppointmentDetails");
-                });
-
-            modelBuilder.Entity("SalonPos_Backend.Data.Models.ServiceCategory", b =>
-                {
-                    b.Navigation("Services");
                 });
 
             modelBuilder.Entity("SalonPos_Backend.Data.Models.Stylist", b =>
