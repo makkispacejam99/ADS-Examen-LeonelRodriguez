@@ -70,6 +70,13 @@ public class DbContext : Microsoft.EntityFrameworkCore.DbContext
             entity.HasOne(d => d.Service)
                 .WithMany()
                 .HasForeignKey(d => d.ServiceId)
+                .IsRequired(false)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasOne(d => d.Product)
+                .WithMany()
+                .HasForeignKey(d => d.ProductId)
+                .IsRequired(false)
                 .OnDelete(DeleteBehavior.Restrict);
         });
 

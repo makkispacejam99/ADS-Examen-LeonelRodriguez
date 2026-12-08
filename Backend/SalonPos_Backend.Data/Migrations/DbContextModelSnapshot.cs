@@ -459,13 +459,16 @@ namespace SalonPos_Backend.Data.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<int?>("ProductId")
+                        .HasColumnType("int");
+
                     b.Property<int>("Quantity")
                         .HasColumnType("int");
 
                     b.Property<int>("SaleId")
                         .HasColumnType("int");
 
-                    b.Property<int>("ServiceId")
+                    b.Property<int?>("ServiceId")
                         .HasColumnType("int");
 
                     b.Property<decimal>("Subtotal")
@@ -477,6 +480,8 @@ namespace SalonPos_Backend.Data.Migrations
                         .HasColumnType("decimal(18,2)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("ProductId");
 
                     b.HasIndex("SaleId");
 
@@ -857,6 +862,11 @@ namespace SalonPos_Backend.Data.Migrations
 
             modelBuilder.Entity("SalonPos_Backend.Data.Models.SaleDetail", b =>
                 {
+                    b.HasOne("SalonPos_Backend.Data.Models.Product", "Product")
+                        .WithMany()
+                        .HasForeignKey("ProductId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("SalonPos_Backend.Data.Models.Sale", "Sale")
                         .WithMany("Details")
                         .HasForeignKey("SaleId")
@@ -866,8 +876,9 @@ namespace SalonPos_Backend.Data.Migrations
                     b.HasOne("SalonPos_Backend.Data.Models.Service", "Service")
                         .WithMany()
                         .HasForeignKey("ServiceId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Product");
 
                     b.Navigation("Sale");
 

@@ -65,28 +65,96 @@ public class BillingService : IBillingService
         }
 
         var itemsToBill = ResolveItems(request, appointment);
-        var serviceIds = itemsToBill.Select(i => i.ServiceId).Distinct().ToList();
+
+        foreach (var item in itemsToBill)
+        {
+            var hasService = item.ServiceId.HasValue;
+            var hasProduct = item.ProductId.HasValue;
+
+            if (hasService == hasProduct)
+            {
+                throw new DomainRuleException("Cada detalle de venta debe especificar un servicio o un producto, no ambos ni ninguno.");
+            }
+
+            if (item.Quantity <= 0)
+            {
+                throw new DomainRuleException("La cantidad de cada item debe ser mayor que cero.");
+            }
+        }
+
+        var serviceIds = itemsToBill
+            .Where(i => i.ServiceId.HasValue)
+            .Select(i => i.ServiceId!.Value)
+            .Distinct()
+            .ToList();
+
+        var productIds = itemsToBill
+            .Where(i => i.ProductId.HasValue)
+            .Select(i => i.ProductId!.Value)
+            .Distinct()
+            .ToList();
 
         var services = await _dbContext.Services
             .AsNoTracking()
             .Where(s => serviceIds.Contains(s.Id))
             .ToDictionaryAsync(s => s.Id);
 
+        var products = await _dbContext.Products
+            .Where(p => productIds.Contains(p.Id))
+            .ToDictionaryAsync(p => p.Id);
+
+        var lineEntries = new List<(int? ServiceId, int? ProductId, string ItemType, string ItemName, int Quantity, decimal UnitPrice, decimal Subtotal)>();
+
         foreach (var item in itemsToBill)
         {
-            if (!services.TryGetValue(item.ServiceId, out var svc))
+            if (item.ServiceId.HasValue)
             {
-                throw new EntityNotFoundException($"No se encontro el servicio con el id {item.ServiceId}.");
-            }
+                if (!services.TryGetValue(item.ServiceId.Value, out var svc))
+                {
+                    throw new EntityNotFoundException($"No se encontro el servicio con el id {item.ServiceId.Value}.");
+                }
 
-            if (!svc.IsActive)
+                if (!svc.IsActive)
+                {
+                    throw new DomainRuleException($"El servicio '{svc.Name}' no esta disponible para cobro.");
+                }
+
+                var subtotal = Math.Round(svc.Price * item.Quantity, 2, MidpointRounding.AwayFromZero);
+                lineEntries.Add((svc.Id, null, "Servicio", svc.Name, item.Quantity, svc.Price, subtotal));
+            }
+            else
             {
-                throw new DomainRuleException($"El servicio '{svc.Name}' no esta disponible para cobro.");
+                var productId = item.ProductId!.Value;
+                if (!products.TryGetValue(productId, out var prod))
+                {
+                    throw new EntityNotFoundException($"No se encontro el producto con el id {productId}.");
+                }
+
+                if (!prod.IsActive)
+                {
+                    throw new DomainRuleException($"El producto '{prod.Name}' no esta activo para venta.");
+                }
+
+                if (prod.SalePrice <= 0)
+                {
+                    throw new DomainRuleException($"El producto '{prod.Name}' no tiene un precio de venta configurado.");
+                }
+
+                if (prod.CurrentStock < item.Quantity)
+                {
+                    throw new DomainRuleException($"Stock insuficiente para '{prod.Name}'. Disponible: {prod.CurrentStock}.");
+                }
+
+                prod.CurrentStock -= item.Quantity;
+                prod.UpdatedAt = DateTime.Now;
+
+                var subtotal = Math.Round(prod.SalePrice * item.Quantity, 2, MidpointRounding.AwayFromZero);
+                lineEntries.Add((null, prod.Id, "Producto", prod.Name, item.Quantity, prod.SalePrice, subtotal));
             }
         }
 
         var totals = _billingRules.CalculateTotals(
-            itemsToBill.Select(i => (services[i.ServiceId].Price, i.Quantity)),
+            lineEntries.Select(e => (e.UnitPrice, e.Quantity)),
             request.PaymentMethod,
             request.AmountReceived,
             request.PaymentReference);
@@ -112,17 +180,13 @@ public class BillingService : IBillingService
             Notes = request.Notes?.Trim() ?? string.Empty,
             AppointmentId = appointment?.Id,
             ClientId = clientId,
-            Details = itemsToBill.Select(i =>
+            Details = lineEntries.Select(e => new SaleDetail
             {
-                var unitPrice = services[i.ServiceId].Price;
-                var lineSubtotal = Math.Round(unitPrice * i.Quantity, 2, MidpointRounding.AwayFromZero);
-                return new SaleDetail
-                {
-                    ServiceId = i.ServiceId,
-                    Quantity = i.Quantity,
-                    UnitPrice = unitPrice,
-                    Subtotal = lineSubtotal
-                };
+                ServiceId = e.ServiceId,
+                ProductId = e.ProductId,
+                Quantity = e.Quantity,
+                UnitPrice = e.UnitPrice,
+                Subtotal = e.Subtotal
             }).ToList()
         };
 
@@ -134,7 +198,19 @@ public class BillingService : IBillingService
         _dbContext.Sales.Add(sale);
         await _dbContext.SaveChangesAsync();
 
-        return MapToSaleResponse(sale, client.FullName, services, appointment?.Status ?? "Directa");
+        var detailResponses = sale.Details.Select((d, idx) => new SaleDetailResponseDto
+        {
+            Id = d.Id,
+            ItemType = lineEntries[idx].ItemType,
+            ServiceId = d.ServiceId,
+            ProductId = d.ProductId,
+            ItemName = lineEntries[idx].ItemName,
+            Quantity = d.Quantity,
+            UnitPrice = d.UnitPrice,
+            Subtotal = d.Subtotal
+        }).ToList();
+
+        return MapToSaleResponse(sale, client.FullName, appointment?.Status ?? "Directa", detailResponses);
     }
 
     public async Task<SaleResponseDto?> GetSaleByIdAsync(int saleId)
@@ -145,6 +221,8 @@ public class BillingService : IBillingService
             .Include(s => s.Appointment)
             .Include(s => s.Details)
                 .ThenInclude(d => d.Service)
+            .Include(s => s.Details)
+                .ThenInclude(d => d.Product)
             .FirstOrDefaultAsync(s => s.Id == saleId);
 
         if (sale is null)
@@ -152,15 +230,27 @@ public class BillingService : IBillingService
             return null;
         }
 
-        var serviceMap = sale.Details
-            .GroupBy(d => d.ServiceId)
-            .ToDictionary(g => g.Key, g => g.First().Service);
+        var detailResponses = sale.Details.Select(d =>
+        {
+            var isProduct = d.ProductId.HasValue;
+            return new SaleDetailResponseDto
+            {
+                Id = d.Id,
+                ItemType = isProduct ? "Producto" : "Servicio",
+                ServiceId = d.ServiceId,
+                ProductId = d.ProductId,
+                ItemName = isProduct ? (d.Product?.Name ?? string.Empty) : (d.Service?.Name ?? string.Empty),
+                Quantity = d.Quantity,
+                UnitPrice = d.UnitPrice,
+                Subtotal = d.Subtotal
+            };
+        }).ToList();
 
         return MapToSaleResponse(
             sale,
             sale.Client?.FullName ?? string.Empty,
-            serviceMap,
-            sale.Appointment?.Status ?? "Directa");
+            sale.Appointment?.Status ?? "Directa",
+            detailResponses);
     }
 
     public async Task<List<SaleHistoryItemDto>> GetSalesHistoryAsync(
@@ -222,6 +312,8 @@ public class BillingService : IBillingService
     public async Task<VoidSaleResponseDto> VoidSaleAsync(int saleId, VoidSaleRequestDto request)
     {
         var sale = await _dbContext.Sales
+            .Include(s => s.Details)
+                .ThenInclude(d => d.Product)
             .FirstOrDefaultAsync(s => s.Id == saleId);
 
         if (sale is null)
@@ -233,6 +325,15 @@ public class BillingService : IBillingService
             sale.Status,
             request.VoidReason,
             request.VoidNotes);
+
+        foreach (var detail in sale.Details)
+        {
+            if (detail.ProductId.HasValue && detail.Product is not null)
+            {
+                detail.Product.CurrentStock += detail.Quantity;
+                detail.Product.UpdatedAt = DateTime.Now;
+            }
+        }
 
         var normalizedReason = InvoiceVoidRules.NormalizeAndValidateReason(request.VoidReason);
         var normalizedNotes = string.IsNullOrWhiteSpace(request.VoidNotes)
@@ -308,9 +409,11 @@ public class BillingService : IBillingService
         if (appointment is not null && appointment.Details.Count > 0)
         {
             return appointment.Details
+                .Where(d => d.ServiceId > 0)
                 .Select(d => new SaleItemRequestDto
                 {
                     ServiceId = d.ServiceId,
+                    ProductId = null,
                     Quantity = d.Quantity > 0 ? d.Quantity : 1
                 })
                 .ToList();
@@ -322,8 +425,8 @@ public class BillingService : IBillingService
     private static SaleResponseDto MapToSaleResponse(
         Sale sale,
         string clientName,
-        IReadOnlyDictionary<int, Service> services,
-        string appointmentStatus)
+        string appointmentStatus,
+        List<SaleDetailResponseDto> details)
     {
         return new SaleResponseDto
         {
@@ -345,15 +448,7 @@ public class BillingService : IBillingService
             VoidedAt = sale.VoidedAt,
             VoidReason = sale.VoidReason,
             VoidNotes = sale.VoidNotes,
-            Details = sale.Details.Select(d => new SaleDetailResponseDto
-            {
-                Id = d.Id,
-                ServiceId = d.ServiceId,
-                ServiceName = services.TryGetValue(d.ServiceId, out var svc) ? svc.Name : string.Empty,
-                Quantity = d.Quantity,
-                UnitPrice = d.UnitPrice,
-                Subtotal = d.Subtotal
-            }).ToList()
+            Details = details
         };
     }
 }

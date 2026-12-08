@@ -13,7 +13,8 @@ public sealed class CreateSaleRequestDto
 
 public sealed class SaleItemRequestDto
 {
-    public int ServiceId { get; set; }
+    public int? ServiceId { get; set; }
+    public int? ProductId { get; set; }
     public int Quantity { get; set; } = 1;
 }
 
@@ -75,8 +76,10 @@ public sealed class VoidSaleResponseDto
 public sealed class SaleDetailResponseDto
 {
     public int Id { get; set; }
-    public int ServiceId { get; set; }
-    public string ServiceName { get; set; } = string.Empty;
+    public string ItemType { get; set; } = "Servicio";
+    public int? ServiceId { get; set; }
+    public int? ProductId { get; set; }
+    public string ItemName { get; set; } = string.Empty;
     public int Quantity { get; set; }
     public decimal UnitPrice { get; set; }
     public decimal Subtotal { get; set; }
