@@ -12,10 +12,7 @@
 
   <ItemGroup>
     <Folder Include="Constants\" />
-    <Folder Include="Domain\" />
     <Folder Include="Dtos\" />
-    <Folder Include="Exceptions\" />
-    <Folder Include="Services\" />
   </ItemGroup>
 
 </Project>

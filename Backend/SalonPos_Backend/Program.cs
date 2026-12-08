@@ -1,10 +1,9 @@
 using Microsoft.EntityFrameworkCore;
-using SalonPos_Backend.Data;
 
 var builder = WebApplication.CreateBuilder(args);
 
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
-    ?? throw new InvalidOperationException("Connection string 'DefaultConnection' was not found.");
+    ?? throw new InvalidOperationException("No se encontro la cadena de conexion 'DefaultConnection'.");
 
 builder.Services.AddDbContext<SalonPos_Backend.Data.DbContext>(options =>
     options.UseSqlServer(
