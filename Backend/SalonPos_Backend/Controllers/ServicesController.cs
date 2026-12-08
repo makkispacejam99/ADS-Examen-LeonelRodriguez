@@ -10,12 +10,12 @@ namespace SalonPos_Backend.Controllers;
 [Route("api/[controller]")]
 public class ServicesController : ControllerBase
 {
-    private readonly IServiceItem _serviceItemService;
+    private readonly IServiceItem _serviceItem;
     private readonly BillingRules _billingRules;
 
-    public ServicesController(IServiceItem serviceItemService, BillingRules billingRules)
+    public ServicesController(IServiceItem serviceItem, BillingRules billingRules)
     {
-        _serviceItemService = serviceItemService;
+        _serviceItem = serviceItem;
         _billingRules = billingRules;
     }
 
@@ -24,7 +24,7 @@ public class ServicesController : ControllerBase
         [FromQuery] int? categoryId = null,
         [FromQuery] string? search = null)
     {
-        var services = await _serviceItemService.GetAllAsync(categoryId, search);
+        var services = await _serviceItem.GetAllAsync(categoryId, search);
         var response = services.Select(MapToResponseDto);
         return Ok(response);
     }
@@ -32,7 +32,7 @@ public class ServicesController : ControllerBase
     [HttpGet("{id:int}")]
     public async Task<ActionResult<ServiceResponseDto>> GetById(int id)
     {
-        var service = await _serviceItemService.GetByIdAsync(id);
+        var service = await _serviceItem.GetByIdAsync(id);
         return Ok(MapToResponseDto(service));
     }
 
@@ -45,10 +45,10 @@ public class ServicesController : ControllerBase
             Description = dto.Description,
             Price = dto.Price,
             DurationMinutes = dto.DurationMinutes,
-            ServiceCategoryId = dto.ServiceCategoryId
+            ServiceCategoryId = dto.CategoryId
         };
 
-        var created = await _serviceItemService.CreateAsync(service);
+        var created = await _serviceItem.CreateAsync(service);
         var response = MapToResponseDto(created);
         return CreatedAtAction(nameof(GetById), new { id = response.Id }, response);
     }
@@ -62,25 +62,25 @@ public class ServicesController : ControllerBase
             Description = dto.Description,
             Price = dto.Price,
             DurationMinutes = dto.DurationMinutes,
-            ServiceCategoryId = dto.ServiceCategoryId,
+            ServiceCategoryId = dto.CategoryId,
             IsActive = dto.IsActive
         };
 
-        var updated = await _serviceItemService.UpdateAsync(id, service);
+        var updated = await _serviceItem.UpdateAsync(id, service);
         return Ok(MapToResponseDto(updated));
     }
 
     [HttpDelete("{id:int}")]
     public async Task<IActionResult> Delete(int id)
     {
-        await _serviceItemService.DeleteAsync(id);
+        await _serviceItem.DeleteAsync(id);
         return NoContent();
     }
 
     private ServiceResponseDto MapToResponseDto(Service service)
     {
-        var taxAmount = _billingRules.CalculateTax(service.Price);
-        var totalWithTax = _billingRules.CalculateTotalWithTax(service.Price);
+        var taxAmount = _billingRules.CalculateIsvAmount(service.Price);
+        var totalWithTax = _billingRules.CalculateTotalWithIsv(service.Price);
 
         return new ServiceResponseDto
         {
@@ -90,9 +90,9 @@ public class ServicesController : ControllerBase
             Price = service.Price,
             TaxAmount = taxAmount,
             TotalWithTax = totalWithTax,
-            Currency = "L.",
+            Currency = BillingRules.CurrencyCode,
             DurationMinutes = service.DurationMinutes,
-            ServiceCategoryId = service.ServiceCategoryId,
+            CategoryId = service.ServiceCategoryId,
             CategoryName = service.ServiceCategory?.Name ?? string.Empty,
             IsActive = service.IsActive
         };
