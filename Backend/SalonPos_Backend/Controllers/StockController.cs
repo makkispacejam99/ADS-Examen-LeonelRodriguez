@@ -6,11 +6,11 @@ namespace SalonPos_Backend.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
-public class InventoryController : ControllerBase
+public class StockController : ControllerBase
 {
-    private readonly IInventoryService _inventoryService;
+    private readonly IStockService _inventoryService;
 
-    public InventoryController(IInventoryService inventoryService)
+    public StockController(IStockService inventoryService)
     {
         _inventoryService = inventoryService;
     }
