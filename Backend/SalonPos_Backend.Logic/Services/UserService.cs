@@ -43,7 +43,7 @@ public sealed class UserService : IUserService
 
         if (user is null)
         {
-            throw new DomainRuleException($"No se encontro el usuario con ID {id}.");
+            throw new EntityNotFoundException($"No se encontro el usuario con ID {id}.");
         }
 
         return new UserSummaryDto
@@ -105,7 +105,7 @@ public sealed class UserService : IUserService
 
         if (user is null)
         {
-            throw new DomainRuleException($"No se encontro el usuario con ID {id}.");
+            throw new EntityNotFoundException($"No se encontro el usuario con ID {id}.");
         }
 
         var fullName = _userRules.ValidateFullName(request.FullName);
@@ -123,6 +123,21 @@ public sealed class UserService : IUserService
         if (role is null)
         {
             throw new DomainRuleException($"El rol '{roleName}' no existe en la base de datos.");
+        }
+
+        var isCurrentlyActiveAdmin = user.IsActive && string.Equals(user.Role?.Name, UserRules.RoleAdmin, StringComparison.OrdinalIgnoreCase);
+        var willRemainActiveAdmin = request.IsActive && string.Equals(role.Name, UserRules.RoleAdmin, StringComparison.OrdinalIgnoreCase);
+
+        if (isCurrentlyActiveAdmin && !willRemainActiveAdmin)
+        {
+            var otherActiveAdminsCount = await _context.Users
+                .Include(u => u.Role)
+                .CountAsync(u => u.Id != id && u.IsActive && u.Role != null && u.Role.Name == UserRules.RoleAdmin, cancellationToken);
+
+            if (otherActiveAdminsCount == 0)
+            {
+                throw new DomainRuleException("No se puede desactivar ni cambiar el rol del unico administrador activo del sistema.");
+            }
         }
 
         user.FullName = fullName;

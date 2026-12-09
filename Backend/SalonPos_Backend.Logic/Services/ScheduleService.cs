@@ -86,6 +86,7 @@ public class ScheduleService : IScheduleService
         existing.DayOfWeek = normalizedDay;
         existing.StartTime = schedule.StartTime;
         existing.EndTime = schedule.EndTime;
+        existing.IsAvailable = schedule.IsAvailable;
 
         await _dbContext.SaveChangesAsync();
         return existing;
@@ -134,7 +135,7 @@ public class ScheduleService : IScheduleService
 
         if (overlaps)
         {
-            throw new DomainRuleException("El rango de horario se traslapa con otro horario ya registrado para este estilista.");
+            throw new DomainRuleException("El rango de horario choca con otro horario ya registrado para este estilista.");
         }
     }
 

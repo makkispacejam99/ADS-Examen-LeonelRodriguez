@@ -5,7 +5,6 @@ using System.Text;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.IdentityModel.Tokens;
-using SalonPos_Backend.Data.Models;
 using SalonPos_Backend.Logic.Domain;
 using SalonPos_Backend.Logic.Dtos;
 using SalonPos_Backend.Logic.Exceptions;
@@ -56,7 +55,8 @@ public sealed class AuthService : IAuthService
         }
 
         var roleName = user.Role?.Name ?? UserRules.RoleReception;
-        var jwtKey = _configuration["Jwt:Key"] ?? "SalonPos_SuperSecret_Key_Cambiar_En_Produccion_2026!";
+        var jwtKey = _configuration["Jwt:Key"]
+            ?? throw new InvalidOperationException("No se encontro 'Jwt:Key' en la configuracion o User Secrets.");
         var issuer = _configuration["Jwt:Issuer"] ?? "SalonPos_Backend";
         var audience = _configuration["Jwt:Audience"] ?? "SalonPos_Frontend";
         var expirationMinutes = int.TryParse(_configuration["Jwt:ExpirationMinutes"], out var mins) && mins > 0

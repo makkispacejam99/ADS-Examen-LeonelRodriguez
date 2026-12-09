@@ -112,6 +112,14 @@ public class AppointmentService : IAppointmentService
             throw new DomainRuleException("Debe seleccionar al menos un servicio para la cita.");
         }
 
+        foreach (var item in dto.Services)
+        {
+            if (item.Quantity <= 0)
+            {
+                throw new DomainRuleException("La cantidad de cada servicio en la cita debe ser mayor a cero.");
+            }
+        }
+
         var serviceIds = dto.Services.Select(s => s.ServiceId).Distinct().ToList();
         var services = await _dbContext.Services
             .Where(s => serviceIds.Contains(s.Id))

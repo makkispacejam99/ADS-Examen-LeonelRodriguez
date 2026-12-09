@@ -2,7 +2,7 @@
 
 namespace SalonPos_Backend.Logic.Interfaces;
 
-public interface IInventoryService
+public interface IStockService
 {
     Task<List<SupplierResponseDto>> GetSuppliersAsync(bool? onlyActive = null);
     Task<SupplierResponseDto> CreateSupplierAsync(CreateSupplierRequestDto request);

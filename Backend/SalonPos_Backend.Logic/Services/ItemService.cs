@@ -62,7 +62,7 @@ public class ItemService : IServiceItem
 
     public async Task<Service> CreateAsync(Service service)
     {
-        _billingRules.ValidateUnitPrice(service.Price);
+        ValidateServicePrice(service.Price);
         _serviceRules.ValidateDuration(service.DurationMinutes);
 
         var normalizedName = _serviceRules.NormalizeName(service.Name);
@@ -82,7 +82,7 @@ public class ItemService : IServiceItem
 
     public async Task<Service> UpdateAsync(int id, Service service)
     {
-        _billingRules.ValidateUnitPrice(service.Price);
+        ValidateServicePrice(service.Price);
         _serviceRules.ValidateDuration(service.DurationMinutes);
 
         var normalizedName = _serviceRules.NormalizeName(service.Name);
@@ -120,13 +120,23 @@ public class ItemService : IServiceItem
         }
 
         var isUsedInDetails = await _dbContext.AppointmentDetails.AnyAsync(ad => ad.ServiceId == id);
-        if (isUsedInDetails)
+        var isUsedInSales = await _dbContext.SaleDetails.AnyAsync(sd => sd.ServiceId == id);
+        if (isUsedInDetails || isUsedInSales)
         {
             throw new DomainRuleException("No se puede eliminar el servicio porque ya forma parte de citas o facturas registradas. Desactivelo en su lugar.");
         }
 
         _dbContext.Services.Remove(existing);
         await _dbContext.SaveChangesAsync();
+    }
+
+    private void ValidateServicePrice(decimal price)
+    {
+        _billingRules.ValidateUnitPrice(price);
+        if (price <= 0m)
+        {
+            throw new DomainRuleException("El precio del servicio debe ser mayor a cero.");
+        }
     }
 
     private async Task EnsureCategoryExistsAndIsActiveAsync(int categoryId)

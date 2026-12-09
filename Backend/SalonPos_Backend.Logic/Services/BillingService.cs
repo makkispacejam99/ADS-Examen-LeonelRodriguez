@@ -82,6 +82,19 @@ public class BillingService : IBillingService
             }
         }
 
+        var totals = _billingRules.CalculateTotals(
+            await BuildPriceItemsAsync(itemsToBill),
+            request.PaymentMethod,
+            request.AmountReceived,
+            request.PaymentReference);
+
+        var normalizedMethod = _billingRules.NormalizePaymentMethod(request.PaymentMethod);
+        var normalizedReference = string.IsNullOrWhiteSpace(request.PaymentReference)
+            ? null
+            : request.PaymentReference.Trim();
+
+        await using var transaction = await _dbContext.Database.BeginTransactionAsync();
+
         var serviceIds = itemsToBill
             .Where(i => i.ServiceId.HasValue)
             .Select(i => i.ServiceId!.Value)
@@ -153,17 +166,6 @@ public class BillingService : IBillingService
             }
         }
 
-        var totals = _billingRules.CalculateTotals(
-            lineEntries.Select(e => (e.UnitPrice, e.Quantity)),
-            request.PaymentMethod,
-            request.AmountReceived,
-            request.PaymentReference);
-
-        var normalizedMethod = _billingRules.NormalizePaymentMethod(request.PaymentMethod);
-        var normalizedReference = string.IsNullOrWhiteSpace(request.PaymentReference)
-            ? null
-            : request.PaymentReference.Trim();
-
         var sale = new Sale
         {
             CreatedAt = DateTime.Now,
@@ -197,6 +199,7 @@ public class BillingService : IBillingService
 
         _dbContext.Sales.Add(sale);
         await _dbContext.SaveChangesAsync();
+        await transaction.CommitAsync();
 
         var detailResponses = sale.Details.Select((d, idx) => new SaleDetailResponseDto
         {
@@ -279,12 +282,14 @@ public class BillingService : IBillingService
 
         if (fromDate.HasValue)
         {
-            query = query.Where(s => s.CreatedAt >= fromDate.Value);
+            var startBoundary = fromDate.Value.Date;
+            query = query.Where(s => s.CreatedAt >= startBoundary);
         }
 
         if (toDate.HasValue)
         {
-            query = query.Where(s => s.CreatedAt <= toDate.Value);
+            var endBoundary = toDate.Value.Date.AddDays(1);
+            query = query.Where(s => s.CreatedAt < endBoundary);
         }
 
         return await query
@@ -326,6 +331,8 @@ public class BillingService : IBillingService
             request.VoidReason,
             request.VoidNotes);
 
+        await using var transaction = await _dbContext.Database.BeginTransactionAsync();
+
         foreach (var detail in sale.Details)
         {
             if (detail.ProductId.HasValue && detail.Product is not null)
@@ -346,6 +353,7 @@ public class BillingService : IBillingService
         sale.VoidNotes = normalizedNotes;
 
         await _dbContext.SaveChangesAsync();
+        await transaction.CommitAsync();
 
         return new VoidSaleResponseDto
         {
@@ -395,6 +403,47 @@ public class BillingService : IBillingService
             CancellationReason = appointment.CancellationReason,
             CancellationNotes = appointment.CancellationNotes
         };
+    }
+
+    private async Task<List<(decimal UnitPrice, int Quantity)>> BuildPriceItemsAsync(List<SaleItemRequestDto> items)
+    {
+        var serviceIds = items
+            .Where(i => i.ServiceId.HasValue)
+            .Select(i => i.ServiceId!.Value)
+            .Distinct()
+            .ToList();
+
+        var productIds = items
+            .Where(i => i.ProductId.HasValue)
+            .Select(i => i.ProductId!.Value)
+            .Distinct()
+            .ToList();
+
+        var servicePrices = await _dbContext.Services
+            .AsNoTracking()
+            .Where(s => serviceIds.Contains(s.Id))
+            .ToDictionaryAsync(s => s.Id, s => s.Price);
+
+        var productPrices = await _dbContext.Products
+            .AsNoTracking()
+            .Where(p => productIds.Contains(p.Id))
+            .ToDictionaryAsync(p => p.Id, p => p.SalePrice);
+
+        var result = new List<(decimal UnitPrice, int Quantity)>();
+
+        foreach (var item in items)
+        {
+            if (item.ServiceId.HasValue && servicePrices.TryGetValue(item.ServiceId.Value, out var svcPrice))
+            {
+                result.Add((svcPrice, item.Quantity));
+            }
+            else if (item.ProductId.HasValue && productPrices.TryGetValue(item.ProductId.Value, out var prodPrice))
+            {
+                result.Add((prodPrice, item.Quantity));
+            }
+        }
+
+        return result;
     }
 
     private static List<SaleItemRequestDto> ResolveItems(

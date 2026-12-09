@@ -7,11 +7,11 @@ using SalonPos_Backend.Logic.Interfaces;
 
 namespace SalonPos_Backend.Logic.Services;
 
-public class InventoryService : IInventoryService
+public class StockService : IStockService
 {
     private readonly SalonPos_Backend.Data.DbContext _dbContext;
 
-    public InventoryService(SalonPos_Backend.Data.DbContext dbContext)
+    public StockService(SalonPos_Backend.Data.DbContext dbContext)
     {
         _dbContext = dbContext;
     }
@@ -137,6 +137,11 @@ public class InventoryService : IInventoryService
             throw new EntityNotFoundException($"No se encontro el proveedor con el id {request.SupplierId}.");
         }
 
+        if (!supplier.IsActive)
+        {
+            throw new DomainRuleException("No se puede asignar un producto a un proveedor inactivo.");
+        }
+
         var normalizedName = request.Name.Trim();
         var duplicate = await _dbContext.Products
             .AnyAsync(p => p.Name.ToLower() == normalizedName.ToLower());
@@ -248,6 +253,11 @@ public class InventoryService : IInventoryService
         if (supplier is null)
         {
             throw new EntityNotFoundException($"No se encontro el proveedor con el id {targetSupplierId}.");
+        }
+
+        if (!supplier.IsActive)
+        {
+            throw new DomainRuleException("No se puede solicitar reabastecimiento a un proveedor inactivo.");
         }
 
         var restock = new RestockRequest
