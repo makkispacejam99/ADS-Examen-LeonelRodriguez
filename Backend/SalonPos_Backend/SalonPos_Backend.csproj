@@ -22,8 +22,4 @@
     <ProjectReference Include="..\SalonPos_Backend.Logic\SalonPos_Backend.Logic.csproj" />
   </ItemGroup>
 
-  <ItemGroup>
-    <Folder Include="Infrastructure\" />
-  </ItemGroup>
-
 </Project>

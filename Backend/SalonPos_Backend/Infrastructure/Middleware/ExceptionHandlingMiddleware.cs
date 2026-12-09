@@ -2,7 +2,7 @@
 using System.Text.Json;
 using SalonPos_Backend.Logic.Exceptions;
 
-namespace SalonPos_Backend.Middleware;
+namespace SalonPos_Backend.Infrastructure.Middleware;
 
 public class ExceptionHandlingMiddleware
 {

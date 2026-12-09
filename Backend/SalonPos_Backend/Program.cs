@@ -5,8 +5,8 @@ using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
 using SalonPos_Backend.Data;
+using SalonPos_Backend.Infrastructure.Middleware;
 using SalonPos_Backend.Logic;
-using SalonPos_Backend.Middleware;
 
 var builder = WebApplication.CreateBuilder(args);
 
