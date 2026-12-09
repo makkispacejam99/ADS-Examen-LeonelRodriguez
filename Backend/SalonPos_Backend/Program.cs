@@ -2,18 +2,13 @@ using System.Text;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.RateLimiting;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
-using SalonPos_Backend.Logic.Domain;
-using SalonPos_Backend.Logic.Interfaces;
-using SalonPos_Backend.Logic.Services;
+using SalonPos_Backend.Data;
+using SalonPos_Backend.Logic;
 using SalonPos_Backend.Middleware;
 
 var builder = WebApplication.CreateBuilder(args);
-
-var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
-    ?? throw new InvalidOperationException("No se encontro la cadena de conexion 'DefaultConnection' en la configuracion o User Secrets.");
 
 var jwtKey = builder.Configuration["Jwt:Key"]
     ?? throw new InvalidOperationException("No se encontro 'Jwt:Key' en la configuracion o User Secrets.");
@@ -26,30 +21,9 @@ if (Encoding.UTF8.GetByteCount(jwtKey) < 32)
 var jwtIssuer = builder.Configuration["Jwt:Issuer"] ?? "SalonPos_Backend";
 var jwtAudience = builder.Configuration["Jwt:Audience"] ?? "SalonPos_Frontend";
 
-builder.Services.AddDbContext<SalonPos_Backend.Data.DbContext>(options =>
-    options.UseSqlServer(
-        connectionString,
-        sqlOptions => sqlOptions.MigrationsAssembly(typeof(SalonPos_Backend.Data.DbContext).Assembly.GetName().Name)));
-
-builder.Services.AddScoped<BillingRules>();
-builder.Services.AddScoped<ScheduleRules>();
-builder.Services.AddScoped<ClientRules>();
-builder.Services.AddScoped<ServiceRules>();
-builder.Services.AddScoped<CategoryRules>();
-builder.Services.AddScoped<StylistRules>();
-builder.Services.AddScoped<AppointmentRules>();
-builder.Services.AddScoped<UserRules>();
-
-builder.Services.AddScoped<IStockService, StockService>();
-builder.Services.AddScoped<IBillingService, BillingService>();
-builder.Services.AddScoped<IAppointmentService, AppointmentService>();
-builder.Services.AddScoped<IStylistService, StylistService>();
-builder.Services.AddScoped<IScheduleService, ScheduleService>();
-builder.Services.AddScoped<ICategory, CategoryService>();
-builder.Services.AddScoped<IClient, ClientService>();
-builder.Services.AddScoped<IServiceItem, ItemService>();
-builder.Services.AddScoped<IAuthService, AuthService>();
-builder.Services.AddScoped<IUserService, UserService>();
+builder.Services
+    .AddSalonPosData(builder.Configuration)
+    .AddSalonPosLogic();
 
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
