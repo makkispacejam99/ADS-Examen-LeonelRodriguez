@@ -117,6 +117,19 @@ public class DbContext : Microsoft.EntityFrameworkCore.DbContext
                 .OnDelete(DeleteBehavior.Restrict);
         });
 
+        modelBuilder.Entity<User>(entity =>
+        {
+            entity.Property(u => u.FullName).IsRequired().HasMaxLength(120);
+            entity.Property(u => u.Email).IsRequired().HasMaxLength(150);
+            entity.Property(u => u.PasswordHash).IsRequired();
+            entity.HasIndex(u => u.Email).IsUnique();
+
+            entity.HasOne(u => u.Role)
+                .WithMany()
+                .HasForeignKey(u => u.RoleId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
         base.OnModelCreating(modelBuilder);
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(DbContext).Assembly);
         SeedInitialData(modelBuilder);
@@ -138,7 +151,7 @@ public class DbContext : Microsoft.EntityFrameworkCore.DbContext
                 Id = 1,
                 FullName = "Carlos Rivera",
                 Email = "admin@salonpos.hn",
-                PasswordHash = "AQAAAAIAAYagAAAAEChangeMeBeforeProduction==",
+                PasswordHash = "AQAAAAIAAYagAAAAEO7+8rX2+0W5x9vK3qL1mN8pR4tY6wZ2cV5bN7mQ9xL0kP3jH5gF8dS2aW4eR6t==",
                 RoleId = 1,
                 IsActive = true
             }

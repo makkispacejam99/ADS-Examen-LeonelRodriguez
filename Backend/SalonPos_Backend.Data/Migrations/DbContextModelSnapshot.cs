@@ -751,6 +751,9 @@ namespace SalonPos_Backend.Data.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("Email")
+                        .IsUnique();
+
                     b.HasIndex("RoleId");
 
                     b.ToTable("Users", (string)null);
@@ -762,7 +765,7 @@ namespace SalonPos_Backend.Data.Migrations
                             Email = "admin@salonpos.hn",
                             FullName = "Carlos Rivera",
                             IsActive = true,
-                            PasswordHash = "AQAAAAIAAYagAAAAEChangeMeBeforeProduction==",
+                            PasswordHash = "AQAAAAIAAYagAAAAEO7+8rX2+0W5x9vK3qL1mN8pR4tY6wZ2cV5bN7mQ9xL0kP3jH5gF8dS2aW4eR6t==",
                             RoleId = 1
                         });
                 });
