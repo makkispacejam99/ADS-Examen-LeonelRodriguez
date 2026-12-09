@@ -1,11 +1,9 @@
 :root {
-    --palette-cream: #e1d1bb;
-    --palette-sand: #dfc3a4;
-    --palette-tan: #d3ad88;
-    --palette-caramel: #c49368;
-    --palette-mocha: #9e6f49;
-    --palette-espresso: #2a1a10;
-    --palette-sage: #8fa894;
-    --palette-sage-deep: #4d6b57;
-    --palette-white: #fffdfb;
+    --palette-cream: #f3eee4;
+    --palette-sand: #e6ded0;
+    --palette-white: #fffdf9;
+    --palette-gold: #dcc8a8;
+    --palette-ink: #1c1815;
+    --palette-taupe: #b9ab98;
+    --palette-cocoa: #14110e;
 }

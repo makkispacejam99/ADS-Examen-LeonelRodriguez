@@ -11,11 +11,12 @@ const emit = defineEmits(["select-section"]);
 
 <template>
     <article class="shortcuts-card">
-        <span class="shortcuts-badge">Acceso directo</span>
-        <h3>Atajos del <span class="font-italic-accent">salón</span></h3>
-        <p class="shortcuts-copy">
-            Saltá rápido entre tus secciones habilitadas sin perder el estado de tu sesión.
-        </p>
+        <div class="shortcuts-intro">
+            <h3>Atajos del salón</h3>
+            <p class="shortcuts-copy">
+                Entrá directo a tus tareas sin perder la sesión.
+            </p>
+        </div>
 
         <div class="shortcuts-actions">
             <button v-if="props.allowedSections.includes('agenda')"
@@ -39,86 +40,81 @@ const emit = defineEmits(["select-section"]);
 
 <style scoped>
     .shortcuts-card {
-        position: relative;
         display: flex;
         flex-direction: column;
-        justify-content: space-between;
-        gap: 0.9rem;
-        overflow: hidden;
-        padding: 1.5rem;
+        gap: 1rem;
+        min-width: 0;
+        align-self: start;
+        padding: 1.1rem;
         border: 1px solid transparent;
         border-radius: var(--radius-card);
         background: var(--shortcut-bg);
-        box-shadow: 0 20px 42px color-mix(in srgb, var(--palette-espresso) 26%, transparent);
+        box-shadow: 0 14px 32px color-mix(in srgb, var(--palette-ink) 26%, transparent);
         color: var(--shortcut-text);
     }
 
-    .shortcuts-card::before {
-        content: "";
-        position: absolute;
-        top: -58px;
-        right: -46px;
-        width: 150px;
-        height: 150px;
-        border-radius: 50%;
-        border: 1px solid var(--shortcut-chip);
-        pointer-events: none;
-    }
-
-    .shortcuts-badge {
-        width: fit-content;
-        padding: 0.25rem 0.7rem;
-        border-radius: var(--radius-pill);
-        background-color: var(--shortcut-chip);
-        color: var(--shortcut-text);
-        font-size: 0.74rem;
-        font-weight: 700;
-        letter-spacing: 0.05em;
-        text-transform: uppercase;
+    .shortcuts-intro {
+        display: flex;
+        flex-direction: column;
+        gap: 0.45rem;
     }
 
     .shortcuts-card h3 {
-        font-size: 1.25rem;
+        font-size: 1.15rem;
         color: var(--shortcut-text);
     }
 
     .shortcuts-copy {
         color: var(--shortcut-muted);
-        font-size: 0.9rem;
-        line-height: 1.5;
+        font-size: 0.84rem;
+        line-height: 1.45;
     }
 
     .shortcuts-actions {
         display: flex;
-        flex-direction: column;
-        gap: 0.55rem;
-        margin-top: auto;
+        gap: 0.5rem;
     }
 
     .shortcut-btn {
+        flex: 1;
+        min-width: 0;
         border-color: transparent;
+        font-size: 0.84rem;
         font-weight: 700;
     }
 
     .shortcut-btn--solid {
-        background-color: var(--palette-cream);
-        color: var(--palette-espresso);
+        background-color: var(--palette-white);
+        color: var(--palette-ink);
     }
 
     .shortcut-btn--solid:hover {
-        background-color: var(--palette-white);
-        color: var(--palette-espresso);
+        background-color: var(--palette-cream);
+        color: var(--palette-ink);
         border-color: transparent;
     }
 
     .shortcut-btn--ghost {
-        background-color: var(--shortcut-chip);
+        border: 1px solid color-mix(in srgb, var(--palette-cream) 45%, transparent);
+        background-color: transparent;
         color: var(--shortcut-text);
     }
 
     .shortcut-btn--ghost:hover {
-        background-color: color-mix(in srgb, var(--shortcut-chip) 70%, var(--palette-cream));
+        background-color: color-mix(in srgb, var(--palette-cream) 12%, transparent);
         color: var(--shortcut-text);
-        border-color: transparent;
+        border-color: color-mix(in srgb, var(--palette-cream) 72%, transparent);
+    }
+
+    @media (max-width: 980px) {
+        .shortcuts-card {
+            align-self: stretch;
+        }
+    }
+
+    @media (max-width: 640px) {
+        .shortcuts-actions {
+            flex-direction: column;
+        }
     }
 </style>

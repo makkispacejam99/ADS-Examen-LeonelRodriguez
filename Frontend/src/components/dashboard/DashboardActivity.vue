@@ -3,213 +3,176 @@ const props = defineProps({
     rows: {
         type: Array,
         required: true
-    },
-    allowedSections: {
-        type: Array,
-        required: true
     }
 });
 
-const emit = defineEmits(["select-section"]);
+function formatTime(value) {
+    const [hour, minute] = value.split(":").map(Number);
+    const suffix = hour >= 12 ? "p. m." : "a. m.";
+    return `${hour % 12 || 12}:${String(minute).padStart(2, "0")} ${suffix}`;
+}
 </script>
 
 <template>
-    <article class="surface-card activity-card">
-        <div class="activity-head">
-            <h3>Actividad del salón</h3>
-            <span class="count-chip">{{ props.rows.length }} registros</span>
-        </div>
+    <article class="surface-card agenda-card">
+        <header class="agenda-head">
+            <div>
+                <span class="agenda-kicker">Agenda</span>
+                <h3>Turnos de hoy</h3>
+            </div>
+            <span class="agenda-count">{{ props.rows.length }} turnos</span>
+        </header>
 
-        <ul v-if="props.rows.length" class="activity-list">
-            <li v-for="row in props.rows"
-                :key="row.id"
-                :class="['activity-row', `activity-row--${row.tone}`]">
-                <div class="activity-row__main">
-                    <span :class="['activity-icon', `activity-icon--${row.tone}`]" aria-hidden="true">
-                        <span class="material-symbols-rounded">{{ row.icon }}</span>
-                    </span>
+        <ul v-if="props.rows.length" class="agenda-list">
+            <li v-for="row in props.rows" :key="row.id" class="agenda-row">
+                <span class="agenda-time">{{ formatTime(row.time) }}</span>
 
-                    <div class="activity-row__info">
-                        <strong>{{ row.title }}</strong>
-                        <span>{{ row.area }}</span>
-                    </div>
+                <div class="agenda-info">
+                    <strong>{{ row.title }}</strong>
+                    <span>{{ row.stylist }}</span>
                 </div>
 
-                <button type="button"
-                        :class="['pill-btn', 'activity-row__action', `activity-row__action--${row.tone}`]"
-                        :disabled="!props.allowedSections.includes(row.target)"
-                        @click="emit('select-section', row.target)">
+                <span :class="['agenda-status', `agenda-status--${row.tone}`]">
                     {{ row.status }}
-                </button>
+                </span>
             </li>
         </ul>
 
-        <p v-else class="activity-empty">
-            No encontramos movimientos que coincidan con tu búsqueda.
+        <p v-else class="agenda-empty">
+            No hay turnos que coincidan con tu búsqueda.
         </p>
     </article>
 </template>
 
 <style scoped>
-    .activity-card {
+    .agenda-card {
         min-width: 0;
+        padding: 1.1rem;
     }
 
-    .activity-head {
+    .agenda-head {
         display: flex;
         align-items: center;
         justify-content: space-between;
         gap: 0.75rem;
-        margin-bottom: 0.95rem;
+        margin-bottom: 0.6rem;
     }
 
-    .activity-head h3 {
-        font-size: 1.25rem;
+    .agenda-kicker {
+        display: block;
+        margin-bottom: 0.1rem;
+        color: var(--accent-secondary);
+        font-size: 0.72rem;
+        font-weight: 700;
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
     }
 
-    .count-chip {
-        padding: 0.25rem 0.7rem;
+    .agenda-head h3 {
+        font-size: 1.15rem;
+        line-height: 1.2;
+    }
+
+    .agenda-count {
+        padding: 0.22rem 0.65rem;
         border-radius: var(--radius-pill);
-        background-color: color-mix(in srgb, var(--bg-elevated) 75%, transparent);
+        background-color: color-mix(in srgb, var(--tone-sand) 46%, transparent);
         color: var(--text-primary);
-        font-size: 0.78rem;
+        font-size: 0.74rem;
         font-weight: 600;
         white-space: nowrap;
     }
 
-    .activity-list {
+    .agenda-list {
         display: flex;
         flex-direction: column;
-        gap: 0.65rem;
+        gap: 0.4rem;
         margin: 0;
         padding: 0;
         list-style: none;
     }
 
-    .activity-row {
+    .agenda-row {
         display: flex;
         align-items: center;
-        justify-content: space-between;
         gap: 0.75rem;
-        padding: 0.8rem 0.95rem;
+        padding: 0.45rem 0.75rem;
         border: 1px solid var(--border-subtle);
-        border-left-width: 3px;
         border-radius: var(--radius-control);
-        background-color: color-mix(in srgb, var(--bg-elevated) 38%, transparent);
+        background-color: color-mix(in srgb, var(--bg-elevated) 42%, transparent);
     }
 
-    .activity-row--caramel {
-        border-left-color: var(--palette-caramel);
-    }
-
-    .activity-row--sage {
-        border-left-color: var(--palette-sage);
-    }
-
-    .activity-row--clay {
-        border-left-color: var(--palette-tan);
-    }
-
-    .activity-row__main {
-        display: flex;
-        align-items: center;
-        gap: 0.7rem;
-        min-width: 0;
-    }
-
-    .activity-icon {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        width: 38px;
-        height: 38px;
+    .agenda-time {
+        width: 96px;
         flex-shrink: 0;
-        border-radius: var(--radius-control);
+        color: var(--accent-secondary);
+        font-family: var(--font-display);
+        font-style: italic;
+        font-size: 1.05rem;
+        font-weight: 700;
+        white-space: nowrap;
     }
 
-    .activity-icon .material-symbols-rounded {
-        font-size: 19px;
-    }
-
-    .activity-icon--caramel {
-        background-color: var(--tone-caramel-bg);
-        color: var(--tone-caramel-text);
-    }
-
-    .activity-icon--sage {
-        background-color: var(--tone-sage-bg);
-        color: var(--tone-sage-text);
-    }
-
-    .activity-icon--clay {
-        background-color: var(--tone-clay-bg);
-        color: var(--tone-clay-text);
-    }
-
-    .activity-row__info {
+    .agenda-info {
         display: flex;
         flex-direction: column;
-        gap: 0.15rem;
+        gap: 0.1rem;
         min-width: 0;
+        flex: 1;
     }
 
-    .activity-row__info strong {
+    .agenda-info strong,
+    .agenda-info span {
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
     }
 
-    .activity-row__info span {
-        color: var(--text-secondary);
-        font-size: 0.8rem;
-    }
-
-    .activity-row__action {
-        flex-shrink: 0;
-        padding: 0.45rem 0.95rem;
-        font-size: 0.82rem;
-        border-color: transparent;
-    }
-
-    .activity-row__action--caramel {
-        background-color: var(--tone-caramel-bg);
-        color: var(--tone-caramel-text);
-    }
-
-    .activity-row__action--sage {
-        background-color: var(--tone-sage-bg);
-        color: var(--tone-sage-text);
-    }
-
-    .activity-row__action--clay {
-        background-color: var(--tone-clay-bg);
-        color: var(--tone-clay-text);
-    }
-
-    .activity-row__action:hover {
-        border-color: transparent;
-        filter: saturate(140%) brightness(1.02);
-    }
-
-    .activity-empty {
-        padding: 1.5rem 0.5rem;
-        color: var(--text-secondary);
+    .agenda-info strong {
         font-size: 0.9rem;
+    }
+
+    .agenda-info span {
+        color: var(--text-secondary);
+        font-size: 0.76rem;
+    }
+
+    .agenda-status {
+        flex-shrink: 0;
+        padding: 0.26rem 0.65rem;
+        border-radius: var(--radius-pill);
+        color: var(--tone-ink);
+        font-size: 0.74rem;
+        font-weight: 700;
+        white-space: nowrap;
+    }
+
+    .agenda-status--gold {
+        background-color: var(--tone-gold);
+    }
+
+    .agenda-status--sand {
+        background-color: var(--tone-sand);
+    }
+
+    .agenda-status--clay {
+        background-color: var(--tone-clay);
+    }
+
+    .agenda-empty {
+        padding: 1.2rem 0.5rem;
+        color: var(--text-secondary);
+        font-size: 0.88rem;
         text-align: center;
     }
 
     @media (max-width: 640px) {
-        .activity-row {
-            flex-direction: column;
-            align-items: flex-start;
+        .agenda-row {
+            flex-wrap: wrap;
         }
 
-        .activity-row__main {
-            width: 100%;
-        }
-
-        .activity-row__action {
-            width: 100%;
+        .agenda-info {
+            flex-basis: calc(100% - 112px);
         }
     }
 </style>

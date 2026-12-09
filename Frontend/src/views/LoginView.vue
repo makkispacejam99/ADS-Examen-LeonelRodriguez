@@ -120,25 +120,12 @@ function handleSubmit() {
     }
 
     .login-card {
-        position: relative;
-        overflow: hidden;
         display: flex;
         flex-direction: column;
         gap: 1.4rem;
         width: 100%;
         max-width: 430px;
         padding: clamp(1.6rem, 4vw, 2.2rem);
-    }
-
-    .login-card::before {
-        content: "";
-        position: absolute;
-        top: 0;
-        right: 0;
-        left: 0;
-        height: 5px;
-        background: var(--accent-gradient);
-        pointer-events: none;
     }
 
     .login-eyebrow {

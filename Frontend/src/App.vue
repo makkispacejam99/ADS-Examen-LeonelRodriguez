@@ -138,7 +138,7 @@ onUnmounted(() => {
         max-width: 1440px;
         min-height: 100dvh;
         margin: 0 auto;
-        padding: 1.35rem 1.25rem 2.25rem;
+        padding: 1.1rem 1.25rem 1.25rem;
     }
 
     .app-main {
@@ -158,7 +158,7 @@ onUnmounted(() => {
 
     @media (min-width: 1200px) {
         .app-shell {
-            padding: 1.75rem 2.5rem 3rem;
+            padding: 1.15rem 2rem 0.9rem;
         }
     }
 

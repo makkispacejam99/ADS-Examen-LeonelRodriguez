@@ -1,5 +1,5 @@
 <script setup>
-import { computed } from "vue";
+import { computed, onMounted, onUnmounted, ref } from "vue";
 import { getRoleLabel } from "../services/authService";
 
 const props = defineProps({
@@ -36,11 +36,40 @@ const visibleNavItems = computed(() =>
 
 const roleLabel = computed(() => getRoleLabel(props.user.role));
 const isDark = computed(() => props.theme === "dark");
+
+const now = ref(new Date());
+let clockTimerId = null;
+
+const hondurasTime = computed(() =>
+    new Intl.DateTimeFormat("es-HN", {
+        timeZone: "America/Tegucigalpa",
+        hour: "numeric",
+        minute: "2-digit",
+        hour12: true
+    }).format(now.value)
+);
+
+onMounted(() => {
+    clockTimerId = window.setInterval(() => {
+        now.value = new Date();
+    }, 30000);
+});
+
+onUnmounted(() => {
+    if (clockTimerId !== null) {
+        window.clearInterval(clockTimerId);
+    }
+});
 </script>
 
 <template>
     <header class="topbar">
-        <div class="topbar__side topbar__side--start" aria-hidden="true"></div>
+        <div class="topbar__side topbar__side--start">
+            <div class="topbar__clock" title="Hora de Honduras">
+                <span class="material-symbols-rounded" aria-hidden="true">schedule</span>
+                <time class="topbar__clock-time">{{ hondurasTime }}</time>
+            </div>
+        </div>
 
         <nav class="glass-nav" aria-label="Secciones principales">
             <button v-for="item in visibleNavItems"
@@ -63,7 +92,7 @@ const isDark = computed(() => props.theme === "dark");
                 </span>
                 <div class="user-card__text">
                     <span class="user-card__name">{{ props.user.name }}</span>
-                    <span class="user-card__role font-italic-accent">{{ roleLabel }}</span>
+                    <span class="user-card__role">{{ roleLabel }}</span>
                 </div>
             </div>
 
@@ -96,18 +125,53 @@ const isDark = computed(() => props.theme === "dark");
         grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
         align-items: center;
         gap: 1rem;
-        margin-bottom: 1.9rem;
+        margin-bottom: 1.1rem;
     }
 
-    .topbar__side {
-        min-width: 0;
-    }
-
+    .topbar__side--start,
     .topbar__side--end {
         display: flex;
         align-items: center;
-        justify-content: flex-end;
         gap: 0.6rem;
+        min-width: 0;
+    }
+
+    .topbar__side--start {
+        justify-content: flex-start;
+    }
+
+    .topbar__side--end {
+        justify-content: flex-end;
+    }
+
+    .topbar__clock {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        flex-shrink: 0;
+        padding: 0.42rem 0.95rem;
+        border: 1px solid var(--glass-border);
+        border-radius: var(--radius-pill);
+        background-color: var(--glass-bg);
+        box-shadow: var(--card-shadow);
+        color: var(--text-primary);
+        font-variant-numeric: tabular-nums;
+        backdrop-filter: blur(14px) saturate(150%);
+        -webkit-backdrop-filter: blur(14px) saturate(150%);
+    }
+
+    .topbar__clock .material-symbols-rounded {
+        font-size: 22px;
+        color: var(--accent-secondary);
+    }
+
+    .topbar__clock-time {
+        font-family: var(--font-display);
+        font-style: italic;
+        font-size: clamp(1.3rem, 1.8vw, 1.6rem);
+        font-weight: 600;
+        line-height: 1;
+        white-space: nowrap;
     }
 
     .glass-nav {
@@ -197,12 +261,18 @@ const isDark = computed(() => props.theme === "dark");
     }
 
     .user-card__name {
-        font-size: 0.85rem;
+        font-family: var(--font-display);
+        font-style: italic;
+        font-size: 0.95rem;
         font-weight: 600;
+        letter-spacing: -0.01em;
+        line-height: 1.15;
     }
 
     .user-card__role {
-        font-size: 0.76rem;
+        font-family: var(--font-sans);
+        font-size: 0.74rem;
+        font-weight: 500;
         color: var(--text-secondary);
     }
 
@@ -243,18 +313,18 @@ const isDark = computed(() => props.theme === "dark");
         color: var(--on-accent);
     }
 
-    @media (max-width: 1220px) {
+    @media (max-width: 1380px) {
         .topbar {
             grid-template-columns: minmax(0, 1fr) auto;
             grid-template-areas:
-                "end end"
+                "start end"
                 "nav nav";
-            row-gap: 0.75rem;
-            margin-bottom: 1.4rem;
+            row-gap: 0.7rem;
+            margin-bottom: 1rem;
         }
 
         .topbar__side--start {
-            display: none;
+            grid-area: start;
         }
 
         .topbar__side--end {
@@ -278,10 +348,18 @@ const isDark = computed(() => props.theme === "dark");
             margin-bottom: 1rem;
         }
 
+        .topbar__side--start {
+            display: none;
+        }
+
         .topbar__side--end {
             justify-content: space-between;
             width: 100%;
             gap: 0.5rem;
+        }
+
+        .topbar__clock {
+            display: none;
         }
 
         .user-card {
@@ -315,11 +393,6 @@ const isDark = computed(() => props.theme === "dark");
     @media (max-width: 380px) {
         .user-card__role {
             display: none;
-        }
-
-        .action-btn {
-            width: 38px;
-            height: 38px;
         }
     }
 </style>

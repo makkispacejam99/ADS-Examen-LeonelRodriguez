@@ -1,7 +1,7 @@
 export const SECTION_META = {
     dashboard: {
         title: "Resumen del salón",
-        subtitle: "Vista general de actividad, caja y disponibilidad del equipo."
+        subtitle: "Tu agenda, caja y equipo de hoy."
     },
     agenda: {
         title: "Agenda de citas",
@@ -19,69 +19,96 @@ export const SECTION_META = {
 
 export const QUICK_METRICS = [
     {
-        id: "turnos",
-        label: "Citas hoy",
-        value: "18",
-        detail: "4 en atención",
-        icon: "event_available",
-        variant: "accent",
-        tone: "caramel",
-        trend: "+12%"
+        id: "servicio",
+        label: "Servicio más pedido",
+        value: "Keratina orgánica",
+        detail: "12 servicios",
+        icon: "auto_awesome",
+        tone: "gold"
     },
     {
-        id: "caja",
-        label: "Ingresos turno",
+        id: "ingresos",
+        label: "Ingresos de hoy",
         value: "$4,820",
         detail: "Efectivo y tarjeta",
         icon: "payments",
-        variant: "plain",
-        tone: "sage",
+        tone: "sand",
         trend: "+8%"
     },
     {
         id: "stock",
-        label: "Stock activo",
-        value: "94%",
-        detail: "2 reposiciones suaves",
+        label: "Stock bajo",
+        value: "4 insumos",
+        detail: "Keratina, tinte +2",
         icon: "inventory_2",
-        variant: "plain",
         tone: "clay",
-        progress: 94
+        action: "Ver insumos",
+        level: 22
     }
 ];
 
-export const WEEK_ACTIVITY = {
-    labels: ["L", "M", "M", "J", "V", "S", "D"],
-    values: [44, 62, 38, 74, 56, 92, 58],
-    todayIndex: 5
-};
-
-export const RECENT_ACTIVITY = [
+export const LOW_STOCK_ITEMS = [
     {
         id: 1,
-        title: "Keratina orgánica",
-        area: "Agenda · Cabina 1",
-        status: "En curso",
-        tone: "caramel",
-        icon: "spa",
-        target: "agenda"
+        name: "Keratina orgánica",
+        category: "Tratamientos",
+        stock: 2,
+        minimum: 10
     },
     {
         id: 2,
-        title: "Corte y peinado",
-        area: "Cobro POS · Caja",
-        status: "Listo para cobro",
-        tone: "sage",
-        icon: "content_cut",
-        target: "pos"
+        name: "Tinte botánico",
+        category: "Color",
+        stock: 3,
+        minimum: 12
     },
     {
         id: 3,
+        name: "Aceite de argán",
+        category: "Cuidado",
+        stock: 1,
+        minimum: 8
+    },
+    {
+        id: 4,
+        name: "Fijador profesional",
+        category: "Estilizado",
+        stock: 2,
+        minimum: 6
+    }
+];
+
+export const AGENDA_PREVIEW = [
+    {
+        id: 1,
+        time: "09:00",
+        title: "Keratina orgánica",
+        stylist: "Yesenia O.",
+        status: "En curso",
+        tone: "gold"
+    },
+    {
+        id: 2,
+        time: "10:30",
+        title: "Corte y peinado",
+        stylist: "Marcela R.",
+        status: "Próxima",
+        tone: "sand"
+    },
+    {
+        id: 3,
+        time: "12:00",
         title: "Tinte botánico",
-        area: "Catálogos · Insumos",
-        status: "Verificado",
-        tone: "clay",
-        icon: "science",
-        target: "catalogos"
+        stylist: "Yesenia O.",
+        status: "Confirmada",
+        tone: "sand"
+    },
+    {
+        id: 4,
+        time: "14:30",
+        title: "Manicure spa",
+        stylist: "Lucía M.",
+        status: "Pendiente",
+        tone: "clay"
     }
 ];

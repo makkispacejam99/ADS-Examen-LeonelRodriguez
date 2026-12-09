@@ -1,10 +1,11 @@
 <script setup>
 import { computed, ref } from "vue";
-import { RECENT_ACTIVITY, QUICK_METRICS, SECTION_META } from "../data/dashboard";
+import { AGENDA_PREVIEW, LOW_STOCK_ITEMS, QUICK_METRICS, SECTION_META } from "../data/dashboard";
 import DashboardActivity from "./dashboard/DashboardActivity.vue";
 import DashboardMetrics from "./dashboard/DashboardMetrics.vue";
 import DashboardOverview from "./dashboard/DashboardOverview.vue";
 import DashboardShortcuts from "./dashboard/DashboardShortcuts.vue";
+import StockAlertModal from "./dashboard/StockAlertModal.vue";
 
 const props = defineProps({
     user: {
@@ -24,24 +25,31 @@ const props = defineProps({
 const emit = defineEmits(["select-section"]);
 
 const searchTerm = ref("");
-const selectedRange = ref("Hoy");
+const showStockAlert = ref(false);
 
 const currentMeta = computed(
     () => SECTION_META[props.activeSection] || SECTION_META.dashboard
 );
 
-const filteredActivity = computed(() => {
+const filteredAgenda = computed(() => {
     const term = searchTerm.value.trim().toLowerCase();
     if (!term) {
-        return RECENT_ACTIVITY;
+        return AGENDA_PREVIEW;
     }
-    return RECENT_ACTIVITY.filter((row) =>
-        [row.title, row.area, row.status].some((value) => value.toLowerCase().includes(term))
+    return AGENDA_PREVIEW.filter((row) =>
+        [row.time, row.title, row.stylist, row.status].some((value) =>
+            value.toLowerCase().includes(term)
+        )
     );
 });
 
 function openModule(sectionId) {
     emit("select-section", sectionId);
+}
+
+function handleRestockConfirm() {
+    showStockAlert.value = false;
+    openModule("catalogos");
 }
 </script>
 
@@ -49,7 +57,7 @@ function openModule(sectionId) {
     <section class="dash-layout" aria-label="Espacio de trabajo">
         <header class="dash-topbar">
             <div class="dash-topbar__heading">
-                <span class="dash-kicker font-italic-accent">{{ selectedRange }}</span>
+                <span class="dash-kicker">Hoy</span>
                 <h1>{{ currentMeta.title }}</h1>
                 <p class="dash-subtitle">{{ currentMeta.subtitle }}</p>
             </div>
@@ -59,8 +67,8 @@ function openModule(sectionId) {
                 <input v-model="searchTerm"
                        type="text"
                        class="search-box__input"
-                       placeholder="Buscar servicio o área..."
-                       aria-label="Buscar servicio o área" />
+                       placeholder="Buscar turno o servicio..."
+                       aria-label="Buscar turno o servicio" />
                 <button v-if="searchTerm"
                         type="button"
                         class="search-box__clear"
@@ -73,21 +81,21 @@ function openModule(sectionId) {
         </header>
 
         <div class="dash-top-grid">
-            <DashboardOverview :user="props.user"
-                               :meta="currentMeta"
-                               v-model:range="selectedRange" />
-
-            <DashboardMetrics :metrics="QUICK_METRICS" />
+            <DashboardOverview :user="props.user" :meta="currentMeta" />
+            <DashboardMetrics :metrics="QUICK_METRICS" @open-stock="showStockAlert = true" />
         </div>
 
         <div class="dash-bottom-grid">
-            <DashboardActivity :rows="filteredActivity"
-                               :allowed-sections="props.allowedSections"
-                               @select-section="openModule" />
+            <DashboardActivity :rows="filteredAgenda" />
 
             <DashboardShortcuts :allowed-sections="props.allowedSections"
                                 @select-section="openModule" />
         </div>
+
+        <StockAlertModal v-if="showStockAlert"
+                         :items="LOW_STOCK_ITEMS"
+                         @close="showStockAlert = false"
+                         @confirm="handleRestockConfirm" />
     </section>
 </template>
 
@@ -95,7 +103,7 @@ function openModule(sectionId) {
     .dash-layout {
         display: flex;
         flex-direction: column;
-        gap: 1.4rem;
+        gap: 0.9rem;
         width: 100%;
     }
 
@@ -113,40 +121,40 @@ function openModule(sectionId) {
 
     .dash-kicker {
         display: inline-flex;
-        margin-bottom: 0.35rem;
-        padding: 0.2rem 0.65rem;
+        margin-bottom: 0.3rem;
+        padding: 0.18rem 0.6rem;
         border-radius: var(--radius-pill);
-        background-color: var(--tone-sage-bg);
-        color: var(--tone-sage-text);
-        font-size: 0.8rem;
-        font-weight: 600;
+        background-color: var(--tone-sand);
+        color: var(--tone-ink);
+        font-size: 0.74rem;
+        font-weight: 700;
     }
 
     .dash-topbar h1 {
-        font-size: clamp(1.75rem, 2.6vw, 2.4rem);
-        line-height: 1.12;
+        font-size: clamp(1.5rem, 2.2vw, 1.9rem);
+        line-height: 1.1;
     }
 
     .dash-subtitle {
-        margin-top: 0.35rem;
+        margin-top: 0.2rem;
         color: var(--text-secondary);
-        font-size: 0.92rem;
+        font-size: 0.85rem;
     }
 
     .search-box {
         display: inline-flex;
         align-items: center;
         gap: 0.45rem;
-        width: clamp(220px, 26vw, 320px);
+        width: clamp(200px, 23vw, 290px);
         max-width: 100%;
-        padding: 0.45rem 0.65rem 0.45rem 0.95rem;
+        padding: 0.42rem 0.6rem 0.42rem 0.9rem;
         border: 1px solid var(--glass-border);
         border-radius: var(--radius-pill);
         background-color: var(--glass-bg);
         box-shadow: var(--card-shadow);
         color: var(--text-secondary);
-        backdrop-filter: blur(16px) saturate(150%);
-        -webkit-backdrop-filter: blur(16px) saturate(150%);
+        backdrop-filter: blur(14px) saturate(140%);
+        -webkit-backdrop-filter: blur(14px) saturate(140%);
     }
 
     .search-box__input {
@@ -156,7 +164,7 @@ function openModule(sectionId) {
         background: transparent;
         color: var(--text-primary);
         font-family: var(--font-sans);
-        font-size: 0.88rem;
+        font-size: 0.86rem;
         outline: none;
     }
 
@@ -191,24 +199,19 @@ function openModule(sectionId) {
 
     .dash-top-grid {
         display: grid;
-        grid-template-columns: minmax(300px, 1fr) minmax(0, 1.55fr);
-        gap: 1.25rem;
+        grid-template-columns: minmax(280px, 1.3fr) minmax(0, 2fr);
+        gap: 0.8rem;
         align-items: stretch;
     }
 
     .dash-bottom-grid {
         display: grid;
-        grid-template-columns: minmax(0, 1.55fr) minmax(270px, 0.9fr);
-        gap: 1.25rem;
+        grid-template-columns: minmax(0, 1.7fr) minmax(250px, 0.9fr);
+        gap: 0.8rem;
     }
 
-    @media (max-width: 1120px) {
-        .dash-top-grid {
-            grid-template-columns: 1fr;
-        }
-    }
-
-    @media (max-width: 1040px) {
+    @media (max-width: 980px) {
+        .dash-top-grid,
         .dash-bottom-grid {
             grid-template-columns: 1fr;
         }
@@ -224,7 +227,7 @@ function openModule(sectionId) {
         }
 
         .dash-layout {
-            gap: 1.1rem;
+            gap: 1rem;
         }
     }
 </style>
