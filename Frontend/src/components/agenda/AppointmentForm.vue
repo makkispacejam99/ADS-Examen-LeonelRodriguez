@@ -3,6 +3,8 @@ import { computed, onMounted, ref } from "vue";
 import { getClients } from "../../services/clientService";
 import { getServices, getStylists } from "../../services/catalogService";
 import { createAppointment } from "../../services/appointmentService";
+import { formatTime12h } from "../../data/time";
+import ClientForm from "../catalog/ClientForm.vue";
 import DateField from "../ui/DateField.vue";
 import ModalShell from "../ui/ModalShell.vue";
 import SelectField from "../ui/SelectField.vue";
@@ -31,7 +33,14 @@ const isLoading = ref(true);
 const loadError = ref("");
 const formError = ref("");
 const isSaving = ref(false);
+const showClientForm = ref(false);
 const form = ref(emptyForm());
+
+const modalTitle = computed(() => (showClientForm.value ? "Nuevo cliente" : "Nueva cita"));
+
+const modalSubtitle = computed(() => (showClientForm.value
+    ? "Registralo y seguí con la cita."
+    : "Reservá el turno con cliente, estilista y servicios."));
 
 const activeClients = computed(() => clients.value.filter((client) => client.isActive));
 const activeStylists = computed(() => stylists.value.filter((stylist) => stylist.isActive));
@@ -52,7 +61,6 @@ const serviceOptions = computed(() =>
     }))
 );
 
-// Une cada servicio elegido con sus datos de precio y duración.
 const pickedServices = computed(() =>
     form.value.services.map((line) => {
         const service = services.value.find((item) => item.id === line.serviceId);
@@ -89,8 +97,23 @@ const endTime = computed(() => {
     const endHours = String(Math.floor(start / 60) % 24).padStart(2, "0");
     const endMinutes = String(start % 60).padStart(2, "0");
 
-    return `${endHours}:${endMinutes}`;
+    return formatTime12h(`${endHours}:${endMinutes}`);
 });
+
+function handleClientSaved(client) {
+    clients.value = [...clients.value, client];
+    form.value.clientId = String(client.id);
+    showClientForm.value = false;
+}
+
+function closeModal() {
+    if (showClientForm.value) {
+        showClientForm.value = false;
+        return;
+    }
+
+    emit("close");
+}
 
 function emptyForm() {
     return {
@@ -103,7 +126,6 @@ function emptyForm() {
     };
 }
 
-// Agrega un servicio a la cita sin repetirlo.
 function addService() {
     const serviceId = Number(selectedServiceId.value);
 
@@ -115,7 +137,6 @@ function addService() {
     selectedServiceId.value = "";
 }
 
-// Sube o baja la cantidad de un servicio de la cita.
 function changeQuantity(line, delta) {
     const next = line.quantity + delta;
 
@@ -203,8 +224,10 @@ onMounted(loadCatalog);
 </script>
 
 <template>
-    <ModalShell title="Nueva cita" subtitle="Reservá el turno con cliente, estilista y servicios." wide @close="emit('close')">
-        <p v-if="isLoading" class="catalog-state">Cargando datos...</p>
+    <ModalShell :title="modalTitle" :subtitle="modalSubtitle" wide @close="closeModal">
+        <ClientForm v-if="showClientForm" @saved="handleClientSaved" @cancel="showClientForm = false" />
+
+        <p v-else-if="isLoading" class="catalog-state">Cargando datos...</p>
 
         <div v-else-if="loadError" class="catalog-state catalog-state--error" role="alert">
             <p>{{ loadError }}</p>
@@ -216,10 +239,19 @@ onMounted(loadCatalog);
             <div class="catalog-form__row">
                 <div class="catalog-form__field">
                     <label class="catalog-form__label" for="appointment-client">Cliente</label>
-                    <SelectField id="appointment-client"
-                                 v-model="form.clientId"
-                                 placeholder="Elegí un cliente"
-                                 :options="clientOptions" />
+                    <div class="appointment-picker">
+                        <SelectField id="appointment-client"
+                                     v-model="form.clientId"
+                                     placeholder="Elegí un cliente"
+                                     :options="clientOptions" />
+                        <button type="button" class="pill-btn pill-btn--ghost" @click="showClientForm = true">
+                            <span class="material-symbols-rounded" aria-hidden="true">person_add</span>
+                            Nuevo cliente
+                        </button>
+                    </div>
+                    <span class="catalog-form__hint">
+                        Si el cliente no está en la lista, registralo con «Nuevo cliente» sin salir de la cita.
+                    </span>
                 </div>
 
                 <div class="catalog-form__field">
@@ -296,11 +328,24 @@ onMounted(loadCatalog);
                           placeholder="Detalles del turno (opcional)"></textarea>
             </div>
 
-            <p v-if="pickedServices.length" class="appointment-summary">
-                {{ totalMinutes }} min · termina {{ endTime }} ·
-                Base {{ currency.format(baseTotal) }} + ISV {{ currency.format(taxTotal) }} =
-                <strong>{{ currency.format(grandTotal) }}</strong>
-            </p>
+            <div v-if="pickedServices.length" class="appointment-totals">
+                <p class="appointment-summary">{{ totalMinutes }} min · termina {{ endTime }}</p>
+
+                <dl class="appointment-totals__list">
+                    <div class="appointment-totals__row appointment-totals__row--grand">
+                        <dt>Total</dt>
+                        <dd>{{ currency.format(grandTotal) }}</dd>
+                    </div>
+                    <div class="appointment-totals__row">
+                        <dt>ISV</dt>
+                        <dd>{{ currency.format(taxTotal) }}</dd>
+                    </div>
+                    <div class="appointment-totals__row">
+                        <dt>Subtotal</dt>
+                        <dd>{{ currency.format(baseTotal) }}</dd>
+                    </div>
+                </dl>
+            </div>
 
             <div class="catalog-form__actions">
                 <button type="button" class="pill-btn pill-btn--ghost" :disabled="isSaving" @click="emit('close')">

@@ -302,17 +302,57 @@
     color: var(--text-primary);
 }
 
-.appointment-summary {
-    padding: 0.55rem 0.75rem;
+.appointment-totals {
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+    padding: 0.75rem 0.9rem;
+    border: 1px solid var(--border-subtle);
     border-radius: var(--radius-control);
     background-color: var(--bg-elevated);
-    color: var(--text-secondary);
-    font-size: 0.8rem;
-    line-height: 1.5;
 }
 
-.appointment-summary strong {
+.appointment-summary {
+    color: var(--text-secondary);
+    font-size: 0.78rem;
+    line-height: 1.4;
+}
+
+.appointment-totals__list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    margin: 0;
+}
+
+.appointment-totals__row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+    margin: 0;
+    color: var(--text-secondary);
+    font-size: 0.84rem;
+}
+
+.appointment-totals__row dt,
+.appointment-totals__row dd {
+    margin: 0;
+}
+
+.appointment-totals__row dd {
+    font-variant-numeric: tabular-nums;
+}
+
+.appointment-totals__row--grand {
     color: var(--text-primary);
+    font-size: 1.3rem;
+    font-weight: 700;
+}
+
+.appointment-totals__row--grand dt {
+    font-family: var(--font-display);
+    font-style: italic;
 }
 
 @media (max-width: 900px) {

@@ -1,6 +1,7 @@
 <script setup>
 import { computed, onMounted, ref, watch } from "vue";
 import { SECTION_META } from "../../data/dashboard";
+import { formatTime12h } from "../../data/time";
 import { canManageClients } from "../../services/authService";
 import { getAppointments, updateAppointmentStatus } from "../../services/appointmentService";
 import AppointmentForm from "./AppointmentForm.vue";
@@ -63,7 +64,6 @@ const dateLabel = computed(() => {
 
 const missingStylist = computed(() => isStylist && !ownStylistId);
 
-// Cuántas citas hay por estado en el día cargado.
 const counts = computed(() => {
     const map = { "": appointments.value.length };
 
@@ -89,11 +89,7 @@ function toIsoDate(date) {
 }
 
 function formatTime(value) {
-    return new Date(value).toLocaleTimeString("es-HN", {
-        hour: "2-digit",
-        minute: "2-digit",
-        hour12: false
-    });
+    return formatTime12h(value);
 }
 
 function serviceNames(row) {

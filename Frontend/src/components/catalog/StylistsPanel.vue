@@ -46,7 +46,6 @@ let searchTimerId = null;
 
 const formTitle = computed(() => (editingId.value ? "Editar estilista" : "Nuevo estilista"));
 
-// Estilistas visibles: filtra por estado y aplica el orden elegido.
 const visibleItems = computed(() => {
     const filtered = statusFilter.value.length
         ? items.value.filter((item) => statusFilter.value.includes(item.isActive ? "active" : "inactive"))

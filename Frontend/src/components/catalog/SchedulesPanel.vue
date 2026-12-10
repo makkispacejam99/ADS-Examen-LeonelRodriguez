@@ -1,5 +1,6 @@
 <script setup>
 import { computed, onMounted, ref, watch } from "vue";
+import { formatTime12h } from "../../data/time";
 import {
     createSchedule,
     deleteSchedule,
@@ -122,10 +123,6 @@ function toApiTime(value) {
     return value.length === 5 ? `${value}:00` : value;
 }
 
-function toDisplayTime(value) {
-    return (value || "").slice(0, 5);
-}
-
 async function load() {
     isLoading.value = true;
     loadError.value = "";
@@ -162,8 +159,8 @@ function openEdit(item) {
     form.value = {
         stylistId: String(item.stylistId),
         dayOfWeek: item.dayOfWeek,
-        startTime: toDisplayTime(item.startTime),
-        endTime: toDisplayTime(item.endTime)
+        startTime: (item.startTime || "").slice(0, 5),
+        endTime: (item.endTime || "").slice(0, 5)
     };
     formError.value = "";
     showForm.value = true;
@@ -321,7 +318,7 @@ onMounted(() => {
                     <li v-for="row in group.rows" :key="row.id" class="schedule-day">
                         <span class="schedule-day__name">{{ row.dayOfWeek }}</span>
                         <span class="schedule-day__hours">
-                            {{ toDisplayTime(row.startTime) }} a {{ toDisplayTime(row.endTime) }}
+                            {{ formatTime12h(row.startTime) }} a {{ formatTime12h(row.endTime) }}
                         </span>
 
                         <div v-if="props.canManage" class="schedule-day__actions">

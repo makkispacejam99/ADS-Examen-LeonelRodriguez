@@ -36,7 +36,6 @@ const selectedLabel = computed(() => {
     return found ? found.label : props.placeholder;
 });
 
-// Cierra la lista cuando el clic ocurre fuera del control.
 function handleDocumentClick(event) {
     if (isOpen.value && root.value && !root.value.contains(event.target)) {
         isOpen.value = false;
@@ -55,7 +54,6 @@ function toggle() {
     }
 }
 
-// Elige una opción y avisa al formulario contenedor.
 function choose(value) {
     emit("update:modelValue", String(value));
     emit("change", String(value));

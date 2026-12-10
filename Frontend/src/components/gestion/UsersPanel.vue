@@ -1,52 +1,56 @@
 <script setup>
 import { computed, onMounted, ref } from "vue";
-import { createUser, getUsers, updateUser } from "../../services/userService";
+import { getUsers, updateUser } from "../../services/userService";
 import ModalShell from "../ui/ModalShell.vue";
 import SelectField from "../ui/SelectField.vue";
+import UserDeleteDialog from "./UserDeleteDialog.vue";
+import UserForm from "./UserForm.vue";
 
-const ROLE_OPTIONS = [
-    { value: "Administrador", label: "Administrador" },
-    { value: "Gerente", label: "Gerente" },
-    { value: "Recepcion", label: "Recepción" },
-    { value: "Estilista", label: "Estilista" }
-];
+const props = defineProps({
+    currentUserId: {
+        type: Number,
+        default: 0
+    }
+});
 
 const STATUS_OPTIONS = [
+    { value: "", label: "Todos los estados" },
     { value: "active", label: "Activos" },
     { value: "inactive", label: "Inactivos" }
 ];
 
 const users = ref([]);
-const statusFilter = ref([]);
+const statusFilter = ref("");
 const listVersion = ref(0);
 const isLoading = ref(true);
 const loadError = ref("");
-const formError = ref("");
-const isSaving = ref(false);
+const notice = ref("");
 const showForm = ref(false);
-const editingId = ref(null);
-const form = ref(emptyForm());
+const editingUser = ref(null);
+const confirmUser = ref(null);
+const deleteTarget = ref(null);
+const isToggling = ref(false);
+const toggleError = ref("");
 
-const formTitle = computed(() => (editingId.value ? "Editar usuario" : "Nuevo usuario"));
+const activeRoleCounts = computed(() => {
+    const counts = {};
+
+    users.value.forEach((user) => {
+        if (user.isActive) {
+            counts[user.role] = (counts[user.role] || 0) + 1;
+        }
+    });
+
+    return counts;
+});
 
 const visibleUsers = computed(() => {
-    const filtered = statusFilter.value.length
-        ? users.value.filter((user) => statusFilter.value.includes(user.isActive ? "active" : "inactive"))
+    const filtered = statusFilter.value
+        ? users.value.filter((user) => (user.isActive ? "active" : "inactive") === statusFilter.value)
         : users.value;
 
     return [...filtered].sort((first, second) => first.fullName.localeCompare(second.fullName));
 });
-
-function emptyForm() {
-    return {
-        fullName: "",
-        email: "",
-        password: "",
-        newPassword: "",
-        role: "Recepcion",
-        isActive: true
-    };
-}
 
 async function load() {
     isLoading.value = true;
@@ -64,96 +68,111 @@ async function load() {
 }
 
 function openCreate() {
-    editingId.value = null;
-    form.value = emptyForm();
-    formError.value = "";
+    editingUser.value = null;
     showForm.value = true;
+    notice.value = "";
 }
 
 function openEdit(user) {
-    editingId.value = user.id;
-    form.value = {
-        fullName: user.fullName,
-        email: user.email,
-        password: "",
-        newPassword: "",
-        role: user.role,
-        isActive: user.isActive
-    };
-    formError.value = "";
+    editingUser.value = user;
     showForm.value = true;
+    notice.value = "";
 }
 
-function validateForm() {
-    const fullName = form.value.fullName.trim();
-    const email = form.value.email.trim();
-
-    if (fullName.length < 3 || fullName.length > 120) {
-        return "El nombre debe tener entre 3 y 120 caracteres.";
-    }
-
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-        return "Escribí un correo válido.";
-    }
-
-    if (!ROLE_OPTIONS.some((option) => option.value === form.value.role)) {
-        return "Elegí un rol para el usuario.";
-    }
-
-    const password = editingId.value ? form.value.newPassword : form.value.password;
-
-    if (!editingId.value && password.length < 8) {
-        return "La contraseña debe tener al menos 8 caracteres.";
-    }
-
-    if (editingId.value && password && password.length < 8) {
-        return "La nueva contraseña debe tener al menos 8 caracteres.";
-    }
-
-    return "";
+async function handleSaved(message) {
+    showForm.value = false;
+    editingUser.value = null;
+    notice.value = message;
+    await load();
 }
 
-async function submit() {
-    const message = validateForm();
+function isProtected(user) {
+    const isCriticalRole = user.role === "Administrador" || user.role === "Gerente";
 
-    if (message) {
-        formError.value = message;
+    return user.isActive && isCriticalRole && activeRoleCounts.value[user.role] === 1;
+}
+
+function toggleTitle(user) {
+    if (isProtected(user)) {
+        return `Es el último ${user.role.toLowerCase()} activo. Cambiá su rol antes de desactivar.`;
+    }
+
+    return user.isActive ? "Desactivar acceso" : "Activar acceso";
+}
+
+function openToggle(user) {
+    toggleError.value = "";
+    confirmUser.value = user;
+    notice.value = "";
+}
+
+function isSelf(user) {
+    return user.id === props.currentUserId;
+}
+
+function deleteTitle(user) {
+    if (isSelf(user)) {
+        return "No podés eliminar tu propia cuenta mientras la sesión está abierta.";
+    }
+
+    if (isProtected(user)) {
+        return `Es el último ${user.role.toLowerCase()} activo. Cambiá su rol antes de eliminar.`;
+    }
+
+    return "Eliminar usuario";
+}
+
+function openDelete(user) {
+    deleteTarget.value = user;
+    notice.value = "";
+}
+
+function handleDeleted(user) {
+    deleteTarget.value = null;
+    notice.value = `Se eliminó la cuenta de ${user.fullName}.`;
+    load();
+}
+
+async function confirmToggle() {
+    const user = confirmUser.value;
+
+    if (!user) {
         return;
     }
 
-    isSaving.value = true;
-    formError.value = "";
+    isToggling.value = true;
+    toggleError.value = "";
 
     try {
-        if (editingId.value) {
-            await updateUser(editingId.value, {
-                fullName: form.value.fullName.trim(),
-                email: form.value.email.trim(),
-                role: form.value.role,
-                isActive: form.value.isActive,
-                newPassword: form.value.newPassword || null
-            });
-        } else {
-            await createUser({
-                fullName: form.value.fullName.trim(),
-                email: form.value.email.trim(),
-                password: form.value.password,
-                role: form.value.role,
-                isActive: form.value.isActive
-            });
-        }
+        await updateUser(user.id, {
+            fullName: user.fullName,
+            email: user.email,
+            role: user.role,
+            photoUrl: user.photoUrl || null,
+            isActive: !user.isActive,
+            newPassword: null
+        });
 
-        showForm.value = false;
+        notice.value = user.isActive
+            ? `Se desactivó el acceso de ${user.fullName}. Su historial se conserva.`
+            : `Se activó el acceso de ${user.fullName}.`;
+
+        confirmUser.value = null;
         await load();
     } catch (error) {
-        formError.value = error.message;
+        toggleError.value = error.message;
     } finally {
-        isSaving.value = false;
+        isToggling.value = false;
     }
 }
 
-function statusLabel(user) {
-    return user.isActive ? "Activo" : "Inactivo";
+function initials(user) {
+    return user.fullName
+        .split(" ")
+        .filter(Boolean)
+        .slice(0, 2)
+        .map((part) => part[0].toUpperCase())
+        .join("");
 }
 
 onMounted(load);
@@ -166,9 +185,7 @@ onMounted(load);
 
             <div class="catalog-toolbar__actions">
                 <div class="users-filter">
-                    <SelectField :model-value="statusFilter[0] || ''"
-                                 :options="[{ value: '', label: 'Todos los estados' }, ...STATUS_OPTIONS]"
-                                 @update:model-value="statusFilter = $event ? [$event] : []" />
+                    <SelectField v-model="statusFilter" :options="STATUS_OPTIONS" />
                 </div>
 
                 <button type="button" class="pill-btn pill-btn--primary" @click="openCreate">
@@ -177,6 +194,8 @@ onMounted(load);
                 </button>
             </div>
         </div>
+
+        <p v-if="notice" class="users-notice" role="status">{{ notice }}</p>
 
         <p v-if="isLoading" class="catalog-state">Cargando usuarios...</p>
 
@@ -195,87 +214,174 @@ onMounted(load);
                      class="catalog-card catalog-appear"
                      :style="{ animationDelay: `${index * 40}ms` }">
                 <header class="catalog-card__head">
-                    <h3 class="catalog-card__title">{{ user.fullName }}</h3>
+                    <span class="user-avatar">
+                        <img v-if="user.photoUrl" :src="user.photoUrl" :alt="`Foto de ${user.fullName}`" />
+                        <span v-else>{{ initials(user) }}</span>
+                    </span>
+
+                    <div class="catalog-card__identity">
+                        <h3 class="catalog-card__title">{{ user.fullName }}</h3>
+                        <p class="catalog-card__text">{{ user.email }}</p>
+                    </div>
+
                     <span class="catalog-chip" :class="user.isActive ? 'catalog-chip--ok' : 'catalog-chip--off'">
-                        {{ statusLabel(user) }}
+                        {{ user.isActive ? "Activo" : "Inactivo" }}
                     </span>
                 </header>
-
-                <p class="catalog-card__text">{{ user.email }}</p>
 
                 <div class="catalog-card__foot">
                     <span class="catalog-chip">{{ user.role }}</span>
 
-                    <button type="button"
-                            class="catalog-icon-btn"
-                            :aria-label="`Editar ${user.fullName}`"
-                            title="Editar y cambiar contraseña"
-                            @click="openEdit(user)">
-                        <span class="material-symbols-rounded" aria-hidden="true">edit</span>
-                    </button>
+                    <div class="users-actions">
+                        <button type="button"
+                                class="catalog-icon-btn"
+                                :aria-label="`Editar ${user.fullName}`"
+                                title="Editar datos, rol, foto o contraseña"
+                                @click="openEdit(user)">
+                            <span class="material-symbols-rounded" aria-hidden="true">edit</span>
+                        </button>
+
+                        <button type="button"
+                                class="catalog-icon-btn"
+                                :class="{ 'users-actions__danger': user.isActive && !isProtected(user) }"
+                                :disabled="isProtected(user)"
+                                :aria-label="`${user.isActive ? 'Desactivar' : 'Activar'} a ${user.fullName}`"
+                                :title="toggleTitle(user)"
+                                @click="openToggle(user)">
+                            <span class="material-symbols-rounded" aria-hidden="true">
+                                {{ user.isActive ? "person_off" : "person_check" }}
+                            </span>
+                        </button>
+
+                        <button type="button"
+                                class="catalog-icon-btn catalog-icon-btn--danger"
+                                :disabled="isSelf(user) || isProtected(user)"
+                                :aria-label="`Eliminar a ${user.fullName}`"
+                                :title="deleteTitle(user)"
+                                @click="openDelete(user)">
+                            <span class="material-symbols-rounded" aria-hidden="true">delete</span>
+                        </button>
+                    </div>
                 </div>
             </article>
         </div>
 
-        <ModalShell v-if="showForm" :title="formTitle" @close="showForm = false">
-            <form class="catalog-form" @submit.prevent="submit">
-                <p v-if="formError" class="catalog-form__error" role="alert">{{ formError }}</p>
+        <ModalShell v-if="showForm" title="Cuenta de usuario" @close="showForm = false">
+            <UserForm :user="editingUser" @saved="handleSaved" @cancel="showForm = false" />
+        </ModalShell>
 
-                <div class="catalog-form__field">
-                    <label class="catalog-form__label" for="user-name">Nombre completo</label>
-                    <input id="user-name" v-model="form.fullName" class="field-input" type="text" maxlength="120" />
-                </div>
+        <ModalShell v-if="confirmUser" title="Confirmar cambio de acceso" @close="confirmUser = null">
+            <div class="users-confirm">
+                <p v-if="toggleError" class="catalog-form__error" role="alert">{{ toggleError }}</p>
 
-                <div class="catalog-form__field">
-                    <label class="catalog-form__label" for="user-email">Correo</label>
-                    <input id="user-email" v-model="form.email" class="field-input" type="email" maxlength="120" />
-                </div>
-
-                <div class="catalog-form__field">
-                    <label class="catalog-form__label" for="user-role">Rol</label>
-                    <SelectField id="user-role" v-model="form.role" :options="ROLE_OPTIONS" />
-                </div>
-
-                <div v-if="!editingId" class="catalog-form__field">
-                    <label class="catalog-form__label" for="user-password">Contraseña</label>
-                    <input id="user-password"
-                           v-model="form.password"
-                           class="field-input"
-                           type="password"
-                           autocomplete="new-password"
-                           placeholder="Mínimo 8 caracteres" />
-                </div>
-
-                <div v-else class="catalog-form__field">
-                    <label class="catalog-form__label" for="user-new-password">Nueva contraseña</label>
-                    <input id="user-new-password"
-                           v-model="form.newPassword"
-                           class="field-input"
-                           type="password"
-                           autocomplete="new-password"
-                           placeholder="Dejalo vacío para no cambiarla" />
-
-                    <label class="catalog-check">
-                        <input v-model="form.isActive" type="checkbox" />
-                        Usuario activo
-                    </label>
-                </div>
+                <p>
+                    <template v-if="confirmUser.isActive">
+                        ¿Desactivar el acceso de <strong>{{ confirmUser.fullName }}</strong>?
+                        No va a poder iniciar sesión, pero su historial de citas y cobros se conserva.
+                    </template>
+                    <template v-else>
+                        ¿Activar el acceso de <strong>{{ confirmUser.fullName }}</strong>?
+                        Va a poder iniciar sesión otra vez con su rol actual.
+                    </template>
+                </p>
 
                 <div class="catalog-form__actions">
-                    <button type="button" class="pill-btn pill-btn--ghost" :disabled="isSaving" @click="showForm = false">
+                    <button type="button" class="pill-btn pill-btn--ghost" :disabled="isToggling" @click="confirmUser = null">
                         Cancelar
                     </button>
-                    <button type="submit" class="pill-btn pill-btn--primary" :disabled="isSaving">
-                        {{ isSaving ? "Guardando..." : "Guardar" }}
+                    <button type="button" class="pill-btn pill-btn--primary" :disabled="isToggling" @click="confirmToggle">
+                        {{ isToggling ? "Guardando..." : confirmUser.isActive ? "Desactivar" : "Activar" }}
                     </button>
                 </div>
-            </form>
+            </div>
         </ModalShell>
+
+        <UserDeleteDialog v-if="deleteTarget"
+                          :user="deleteTarget"
+                          @deleted="handleDeleted"
+                          @cancel="deleteTarget = null" />
     </section>
 </template>
 
 <style scoped>
     .users-filter {
         width: 190px;
+    }
+
+    .users-notice {
+        margin: 0;
+        padding: 0.6rem 0.9rem;
+        border-radius: var(--radius-control);
+        background-color: var(--tone-sand);
+        color: var(--tone-ink);
+        font-size: 0.85rem;
+        font-weight: 500;
+    }
+
+    .user-avatar {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 42px;
+        height: 42px;
+        flex-shrink: 0;
+        overflow: hidden;
+        border-radius: var(--radius-pill);
+        background: var(--kpi-accent-bg);
+        color: var(--kpi-accent-text);
+        font-size: 0.85rem;
+        font-weight: 700;
+    }
+
+    .user-avatar img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+
+    .catalog-card__identity {
+        flex: 1;
+        min-width: 0;
+    }
+
+    .users-actions {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4rem;
+        flex-shrink: 0;
+        margin-left: auto;
+    }
+
+    .users-actions .catalog-icon-btn {
+        width: 30px;
+        height: 30px;
+    }
+
+    .users-actions__danger {
+        color: var(--danger-text);
+    }
+
+    .catalog-icon-btn:disabled {
+        opacity: 0.4;
+        cursor: not-allowed;
+    }
+
+    .users-confirm {
+        display: flex;
+        flex-direction: column;
+        gap: 1rem;
+    }
+
+    .users-confirm p {
+        margin: 0;
+        color: var(--text-primary);
+        font-size: 0.92rem;
+        line-height: 1.5;
+    }
+
+    @media (max-width: 640px) {
+        .users-filter {
+            width: 100%;
+        }
     }
 </style>

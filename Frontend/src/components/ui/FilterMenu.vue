@@ -35,7 +35,6 @@ const root = ref(null);
 
 const activeCount = computed(() => props.modelValue.length);
 
-// Revisa si el clic ocurrió fuera del menú para cerrarlo.
 function handleDocumentClick(event) {
     if (isOpen.value && root.value && !root.value.contains(event.target)) {
         isOpen.value = false;
@@ -48,7 +47,6 @@ function handleKeydown(event) {
     }
 }
 
-// Agrega o quita una opción del filtro activo.
 function toggleOption(value) {
     const next = props.modelValue.includes(value)
         ? props.modelValue.filter((item) => item !== value)

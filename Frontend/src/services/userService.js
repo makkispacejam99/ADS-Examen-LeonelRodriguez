@@ -11,3 +11,7 @@ export function createUser(body) {
 export function updateUser(id, body) {
     return apiRequest(`/api/Users/${id}`, { method: "PUT", body });
 }
+
+export function deleteUser(id, password) {
+    return apiRequest(`/api/Users/${id}`, { method: "DELETE", body: { password } });
+}

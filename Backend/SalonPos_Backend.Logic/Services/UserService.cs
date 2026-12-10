@@ -30,6 +30,7 @@ public sealed class UserService : IUserService
                 FullName = u.FullName,
                 Email = u.Email,
                 Role = u.Role != null ? u.Role.Name : string.Empty,
+                PhotoUrl = u.PhotoUrl,
                 IsActive = u.IsActive
             })
             .ToListAsync(cancellationToken);
@@ -52,6 +53,7 @@ public sealed class UserService : IUserService
             FullName = user.FullName,
             Email = user.Email,
             Role = user.Role?.Name ?? string.Empty,
+            PhotoUrl = user.PhotoUrl,
             IsActive = user.IsActive
         };
     }
@@ -62,6 +64,7 @@ public sealed class UserService : IUserService
         var email = _userRules.NormalizeAndValidateEmail(request.Email);
         var password = _userRules.ValidatePassword(request.Password);
         var roleName = _userRules.NormalizeAndValidateRole(request.Role);
+        var photoUrl = _userRules.NormalizeAndValidatePhoto(request.PhotoUrl);
 
         var exists = await _context.Users.AnyAsync(u => u.Email.ToLower() == email, cancellationToken);
         if (exists)
@@ -81,6 +84,7 @@ public sealed class UserService : IUserService
             Email = email,
             PasswordHash = AuthService.HashPassword(password),
             RoleId = role.Id,
+            PhotoUrl = photoUrl,
             IsActive = request.IsActive
         };
 
@@ -93,6 +97,7 @@ public sealed class UserService : IUserService
             FullName = user.FullName,
             Email = user.Email,
             Role = role.Name,
+            PhotoUrl = user.PhotoUrl,
             IsActive = user.IsActive
         };
     }
@@ -111,6 +116,7 @@ public sealed class UserService : IUserService
         var fullName = _userRules.ValidateFullName(request.FullName);
         var email = _userRules.NormalizeAndValidateEmail(request.Email);
         var roleName = _userRules.NormalizeAndValidateRole(request.Role);
+        var photoUrl = _userRules.NormalizeAndValidatePhoto(request.PhotoUrl);
 
         var duplicateEmail = await _context.Users
             .AnyAsync(u => u.Id != id && u.Email.ToLower() == email, cancellationToken);
@@ -125,24 +131,27 @@ public sealed class UserService : IUserService
             throw new DomainRuleException($"El rol '{roleName}' no existe en la base de datos.");
         }
 
-        var isCurrentlyActiveAdmin = user.IsActive && string.Equals(user.Role?.Name, UserRules.RoleAdmin, StringComparison.OrdinalIgnoreCase);
-        var willRemainActiveAdmin = request.IsActive && string.Equals(role.Name, UserRules.RoleAdmin, StringComparison.OrdinalIgnoreCase);
+        var currentRoleName = user.Role?.Name;
+        var isLeavingProtectedRole = user.IsActive
+            && IsProtectedRole(currentRoleName)
+            && (!request.IsActive || !string.Equals(role.Name, currentRoleName, StringComparison.OrdinalIgnoreCase));
 
-        if (isCurrentlyActiveAdmin && !willRemainActiveAdmin)
+        if (isLeavingProtectedRole)
         {
-            var otherActiveAdminsCount = await _context.Users
+            var remainingHolders = await _context.Users
                 .Include(u => u.Role)
-                .CountAsync(u => u.Id != id && u.IsActive && u.Role != null && u.Role.Name == UserRules.RoleAdmin, cancellationToken);
+                .CountAsync(u => u.Id != id && u.IsActive && u.Role != null && u.Role.Name == currentRoleName, cancellationToken);
 
-            if (otherActiveAdminsCount == 0)
+            if (remainingHolders == 0)
             {
-                throw new DomainRuleException("No se puede desactivar ni cambiar el rol del unico administrador activo del sistema.");
+                throw new DomainRuleException($"No se puede desactivar ni cambiar el rol del unico {currentRoleName!.ToLowerInvariant()} activo del sistema.");
             }
         }
 
         user.FullName = fullName;
         user.Email = email;
         user.RoleId = role.Id;
+        user.PhotoUrl = photoUrl;
         user.IsActive = request.IsActive;
 
         if (!string.IsNullOrWhiteSpace(request.NewPassword))
@@ -159,7 +168,53 @@ public sealed class UserService : IUserService
             FullName = user.FullName,
             Email = user.Email,
             Role = role.Name,
+            PhotoUrl = user.PhotoUrl,
             IsActive = user.IsActive
         };
+    }
+
+    public async Task DeleteAsync(int id, DeleteUserRequestDto request, int currentUserId, CancellationToken cancellationToken = default)
+    {
+        var user = await _context.Users
+            .Include(u => u.Role)
+            .FirstOrDefaultAsync(u => u.Id == id, cancellationToken);
+
+        if (user is null)
+        {
+            throw new EntityNotFoundException($"No se encontro el usuario con ID {id}.");
+        }
+
+        if (user.Id == currentUserId)
+        {
+            throw new DomainRuleException("No puede eliminar su propia cuenta mientras la sesion esta abierta.");
+        }
+
+        var currentUser = await _context.Users.FirstOrDefaultAsync(u => u.Id == currentUserId, cancellationToken);
+        if (currentUser is null || !AuthService.VerifyPassword(request.Password ?? string.Empty, currentUser.PasswordHash))
+        {
+            throw new DomainRuleException("La contrasena del administrador no es correcta.");
+        }
+
+        var roleName = user.Role?.Name;
+        if (user.IsActive && IsProtectedRole(roleName))
+        {
+            var remainingHolders = await _context.Users
+                .Include(u => u.Role)
+                .CountAsync(u => u.Id != id && u.IsActive && u.Role != null && u.Role.Name == roleName, cancellationToken);
+
+            if (remainingHolders == 0)
+            {
+                throw new DomainRuleException($"No se puede eliminar el unico {roleName!.ToLowerInvariant()} activo del sistema.");
+            }
+        }
+
+        _context.Users.Remove(user);
+        await _context.SaveChangesAsync(cancellationToken);
+    }
+
+    private static bool IsProtectedRole(string? roleName)
+    {
+        return string.Equals(roleName, UserRules.RoleAdmin, StringComparison.OrdinalIgnoreCase)
+            || string.Equals(roleName, UserRules.RoleManager, StringComparison.OrdinalIgnoreCase);
     }
 }

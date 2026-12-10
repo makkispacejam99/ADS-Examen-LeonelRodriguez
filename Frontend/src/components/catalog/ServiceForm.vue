@@ -37,7 +37,6 @@ const formTax = computed(() => Math.round(Number(form.value.price || 0) * 0.15 *
 
 const formTotal = computed(() => Math.round((Number(form.value.price || 0) + formTax.value) * 100) / 100);
 
-// Llena el formulario con el servicio elegido o con valores vacíos.
 function createForm(service) {
     if (!service) {
         return {

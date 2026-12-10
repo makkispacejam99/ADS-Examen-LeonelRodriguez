@@ -45,7 +45,6 @@ const deleteTarget = ref(null);
 
 let searchTimerId = null;
 
-// Categorías disponibles según los servicios ya cargados.
 const categoryOptions = computed(() => {
     const names = new Set(items.value.map((item) => item.categoryName || UNCATEGORIZED));
 
@@ -54,7 +53,6 @@ const categoryOptions = computed(() => {
         .map((name) => ({ value: name, label: name }));
 });
 
-// Servicios visibles: primero filtra por categoría y luego aplica el orden.
 const visibleItems = computed(() => {
     const filtered = activeCategories.value.length
         ? items.value.filter((item) => activeCategories.value.includes(item.categoryName || UNCATEGORIZED))
@@ -83,7 +81,6 @@ const pagedItems = computed(() =>
     visibleItems.value.slice((safePage.value - 1) * PAGE_SIZE, safePage.value * PAGE_SIZE)
 );
 
-// Números de página visibles: una ventana de 5 alrededor de la actual.
 const pageNumbers = computed(() => {
     const total = pageCount.value;
     const start = Math.max(1, Math.min(safePage.value - 2, total - 4));

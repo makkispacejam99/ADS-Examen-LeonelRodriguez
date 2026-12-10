@@ -1,5 +1,6 @@
 <script setup>
 import { computed, onMounted, onUnmounted, ref } from "vue";
+import { formatTime12h } from "../../data/time";
 
 const props = defineProps({
     modelValue: {
@@ -23,6 +24,11 @@ const props = defineProps({
 const emit = defineEmits(["update:modelValue"]);
 
 const HOURS = Array.from({ length: 24 }, (_, index) => String(index).padStart(2, "0"));
+const HOURS12 = Array.from({ length: 12 }, (_, index) => {
+    const value = index === 0 ? 12 : index;
+    return String(value).padStart(2, "0");
+});
+const PERIODS = ["AM", "PM"];
 const BASE_MINUTES = Array.from({ length: 12 }, (_, index) => String(index * 5).padStart(2, "0"));
 
 const isOpen = ref(false);
@@ -38,7 +44,23 @@ const currentMinute = computed(() => {
     return minute ?? "";
 });
 
-// Incluye el minuto guardado aunque no sea múltiplo de cinco.
+const currentPeriod = computed(() => {
+    if (!currentHour.value) {
+        return "AM";
+    }
+
+    return Number(currentHour.value) >= 12 ? "PM" : "AM";
+});
+
+const currentHour12 = computed(() => {
+    if (!currentHour.value) {
+        return "";
+    }
+
+    const hour = Number(currentHour.value) % 12;
+    return String(hour === 0 ? 12 : hour).padStart(2, "0");
+});
+
 const minutes = computed(() => {
     const list = [...BASE_MINUTES];
 
@@ -50,7 +72,16 @@ const minutes = computed(() => {
     return list;
 });
 
-const displayLabel = computed(() => props.modelValue || props.placeholder);
+const displayLabel = computed(() => formatTime12h(props.modelValue) || props.placeholder);
+
+function toHour24(hour12, period) {
+    const base = Number(hour12) % 12;
+    return period === "PM" ? base + 12 : base;
+}
+
+function emitTime(hour24, minute) {
+    emit("update:modelValue", `${String(hour24).padStart(2, "0")}:${minute}`);
+}
 
 function toggle() {
     if (!props.disabled) {
@@ -58,16 +89,16 @@ function toggle() {
     }
 }
 
-// Cambia la hora y conserva los minutos elegidos.
-function pickHour(hour) {
-    const minute = currentMinute.value || "00";
-    emit("update:modelValue", `${hour}:${minute}`);
+function pickHour(hour12) {
+    emitTime(toHour24(hour12, currentPeriod.value), currentMinute.value || "00");
 }
 
-// Cambia los minutos y cierra la lista.
+function pickPeriod(period) {
+    emitTime(toHour24(currentHour12.value || "09", period), currentMinute.value || "00");
+}
+
 function pickMinute(minute) {
-    const hour = currentHour.value || "09";
-    emit("update:modelValue", `${hour}:${minute}`);
+    emitTime(toHour24(currentHour12.value || "09", currentPeriod.value), minute);
     isOpen.value = false;
 }
 
@@ -113,11 +144,11 @@ onUnmounted(() => {
         <div v-if="isOpen" class="ctime__panel" role="dialog" aria-label="Elegir hora">
             <div class="ctime__col">
                 <span class="ctime__col-title">Hora</span>
-                <button v-for="hour in HOURS"
+                <button v-for="hour in HOURS12"
                         :key="hour"
                         type="button"
                         class="ctime__cell"
-                        :class="{ 'ctime__cell--active': hour === currentHour }"
+                        :class="{ 'ctime__cell--active': hour === currentHour12 }"
                         @click="pickHour(hour)">
                     {{ hour }}
                 </button>
@@ -132,6 +163,18 @@ onUnmounted(() => {
                         :class="{ 'ctime__cell--active': minute === currentMinute }"
                         @click="pickMinute(minute)">
                     {{ minute }}
+                </button>
+            </div>
+
+            <div class="ctime__col ctime__col--period">
+                <span class="ctime__col-title">am/pm</span>
+                <button v-for="period in PERIODS"
+                        :key="period"
+                        type="button"
+                        class="ctime__cell"
+                        :class="{ 'ctime__cell--active': period === currentPeriod }"
+                        @click="pickPeriod(period)">
+                    {{ period.toLowerCase() }}
                 </button>
             </div>
         </div>

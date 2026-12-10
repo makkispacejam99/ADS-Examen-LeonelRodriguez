@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Authorization;
+﻿using System.Security.Claims;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SalonPos_Backend.Logic.Domain;
 using SalonPos_Backend.Logic.Dtos;
@@ -49,5 +50,19 @@ public sealed class UsersController : ControllerBase
     {
         var updated = await _userService.UpdateAsync(id, request, cancellationToken);
         return Ok(updated);
+    }
+
+    [HttpDelete("{id:int}")]
+    public async Task<IActionResult> Delete(
+        int id,
+        [FromBody] DeleteUserRequestDto request,
+        CancellationToken cancellationToken)
+    {
+        var currentUserId = int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var parsed)
+            ? parsed
+            : 0;
+
+        await _userService.DeleteAsync(id, request, currentUserId, cancellationToken);
+        return NoContent();
     }
 }

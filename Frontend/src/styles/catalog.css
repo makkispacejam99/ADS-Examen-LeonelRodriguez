@@ -171,6 +171,7 @@
 
 .catalog-card__foot {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     gap: 0.5rem;
@@ -189,6 +190,7 @@
     justify-content: center;
     width: 32px;
     height: 32px;
+    flex-shrink: 0;
     padding: 0;
     border: 1px solid var(--border-subtle);
     border-radius: var(--radius-pill);

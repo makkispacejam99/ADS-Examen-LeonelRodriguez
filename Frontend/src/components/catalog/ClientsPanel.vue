@@ -1,11 +1,7 @@
 <script setup>
 import { computed, onMounted, onUnmounted, ref, watch } from "vue";
-import {
-    createClient,
-    deleteClient,
-    getClients,
-    updateClient
-} from "../../services/clientService";
+import { deleteClient, getClients } from "../../services/clientService";
+import ClientForm from "./ClientForm.vue";
 import ConfirmDialog from "../ui/ConfirmDialog.vue";
 import FilterMenu from "../ui/FilterMenu.vue";
 import ModalShell from "../ui/ModalShell.vue";
@@ -16,9 +12,6 @@ const props = defineProps({
         default: false
     }
 });
-
-const PHONE_PATTERN = /^\+504\s?\d{4}-?\d{4}$/;
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const STATUS_OPTIONS = [
     { value: "active", label: "Activos" },
@@ -38,18 +31,15 @@ const listVersion = ref(0);
 const isLoading = ref(true);
 const loadError = ref("");
 const actionError = ref("");
-const formError = ref("");
 const isSaving = ref(false);
 const showForm = ref(false);
-const editingId = ref(null);
+const editingItem = ref(null);
 const deleteTarget = ref(null);
-const form = ref(emptyForm());
 
 let searchTimerId = null;
 
-const formTitle = computed(() => (editingId.value ? "Editar cliente" : "Nuevo cliente"));
+const formTitle = computed(() => (editingItem.value ? "Editar cliente" : "Nuevo cliente"));
 
-// Clientes visibles: filtra por estado y aplica el orden elegido.
 const visibleItems = computed(() => {
     const filtered = statusFilter.value.length
         ? items.value.filter((item) => statusFilter.value.includes(item.isActive ? "active" : "inactive"))
@@ -63,10 +53,6 @@ const visibleItems = computed(() => {
             : first.fullName.localeCompare(second.fullName)
     );
 });
-
-function emptyForm() {
-    return { fullName: "", phone: "", email: "", isActive: true };
-}
 
 async function load() {
     isLoading.value = true;
@@ -84,76 +70,19 @@ async function load() {
 }
 
 function openCreate() {
-    editingId.value = null;
-    form.value = emptyForm();
-    formError.value = "";
+    editingItem.value = null;
     showForm.value = true;
 }
 
 function openEdit(item) {
-    editingId.value = item.id;
-    form.value = {
-        fullName: item.fullName,
-        phone: item.phone,
-        email: item.email,
-        isActive: item.isActive
-    };
-    formError.value = "";
+    editingItem.value = item;
     showForm.value = true;
 }
 
-function validateForm() {
-    const fullName = form.value.fullName.trim();
-    const phone = form.value.phone.trim();
-    const email = form.value.email.trim();
-
-    if (fullName.length < 2 || fullName.length > 120) {
-        return "El nombre debe tener entre 2 y 120 caracteres.";
-    }
-
-    if (!PHONE_PATTERN.test(phone)) {
-        return "El teléfono debe tener formato hondureño: +504 9999-9999.";
-    }
-
-    if (!EMAIL_PATTERN.test(email) || email.length > 120) {
-        return "El correo electrónico no tiene un formato válido.";
-    }
-
-    return "";
-}
-
-async function submit() {
-    const message = validateForm();
-
-    if (message) {
-        formError.value = message;
-        return;
-    }
-
-    isSaving.value = true;
-    formError.value = "";
-
-    try {
-        const payload = {
-            fullName: form.value.fullName.trim(),
-            phone: form.value.phone.trim(),
-            email: form.value.email.trim(),
-            isActive: form.value.isActive
-        };
-
-        if (editingId.value) {
-            await updateClient(editingId.value, payload);
-        } else {
-            await createClient(payload);
-        }
-
-        showForm.value = false;
-        await load();
-    } catch (error) {
-        formError.value = error.message;
-    } finally {
-        isSaving.value = false;
-    }
+async function handleSaved() {
+    showForm.value = false;
+    editingItem.value = null;
+    await load();
 }
 
 async function confirmDelete() {
@@ -281,50 +210,10 @@ onUnmounted(() => {
             </article>
         </div>
 
-        <ModalShell v-if="showForm" :title="formTitle" @close="showForm = false">
-            <form class="catalog-form" @submit.prevent="submit">
-                <p v-if="formError" class="catalog-form__error" role="alert">{{ formError }}</p>
-
-                <div class="catalog-form__field">
-                    <label class="catalog-form__label" for="client-name">Nombre completo</label>
-                    <input id="client-name" v-model="form.fullName" class="field-input" type="text" maxlength="120" />
-                </div>
-
-                <div class="catalog-form__field">
-                    <label class="catalog-form__label" for="client-phone">Teléfono</label>
-                    <input id="client-phone"
-                           v-model="form.phone"
-                           class="field-input"
-                           type="tel"
-                           maxlength="25"
-                           placeholder="+504 9999-9999" />
-                    <span class="catalog-form__hint">Formato hondureño: +504 9999-9999.</span>
-                </div>
-
-                <div class="catalog-form__field">
-                    <label class="catalog-form__label" for="client-email">Correo electrónico</label>
-                    <input id="client-email"
-                           v-model="form.email"
-                           class="field-input"
-                           type="email"
-                           maxlength="120"
-                           placeholder="cliente@correo.com" />
-                </div>
-
-                <label v-if="editingId" class="catalog-check">
-                    <input v-model="form.isActive" type="checkbox" />
-                    Cliente activo
-                </label>
-
-                <div class="catalog-form__actions">
-                    <button type="button" class="pill-btn pill-btn--ghost" :disabled="isSaving" @click="showForm = false">
-                        Cancelar
-                    </button>
-                    <button type="submit" class="pill-btn pill-btn--primary" :disabled="isSaving">
-                        {{ isSaving ? "Guardando..." : "Guardar" }}
-                    </button>
-                </div>
-            </form>
+        <ModalShell v-if="showForm"
+                    :title="formTitle"
+                    @close="showForm = false; editingItem = null">
+            <ClientForm :client="editingItem" @saved="handleSaved" @cancel="showForm = false; editingItem = null" />
         </ModalShell>
 
         <ConfirmDialog v-if="deleteTarget"

@@ -278,7 +278,7 @@
     z-index: 60;
     display: flex;
     gap: 0.4rem;
-    width: 188px;
+    width: 236px;
     max-width: calc(100vw - 2.4rem);
     padding: 0.5rem;
     border: 1px solid var(--glass-border);
@@ -296,6 +296,11 @@
     max-height: 210px;
     overflow-y: auto;
     scrollbar-width: thin;
+}
+
+.ctime__col--period {
+    flex-shrink: 0;
+    width: 62px;
 }
 
 .ctime__col-title {

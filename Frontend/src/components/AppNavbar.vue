@@ -38,6 +38,15 @@ const visibleNavItems = computed(() =>
 );
 
 const roleLabel = computed(() => getRoleLabel(props.user.role));
+
+const userInitials = computed(() =>
+    props.user.name
+        .split(" ")
+        .filter(Boolean)
+        .slice(0, 2)
+        .map((part) => part[0].toUpperCase())
+        .join("")
+);
 const isDark = computed(() => props.theme === "dark");
 
 const now = ref(new Date());
@@ -167,7 +176,8 @@ onUnmounted(() => {
         <div class="topbar__side topbar__side--end">
             <div class="user-card" title="Perfil en sesión">
                 <span class="user-avatar" aria-hidden="true">
-                    <span class="material-symbols-rounded">person</span>
+                    <img v-if="props.user.photoUrl" :src="props.user.photoUrl" alt="" />
+                    <template v-else>{{ userInitials }}</template>
                 </span>
                 <div class="user-card__text">
                     <span class="user-card__name">{{ props.user.name }}</span>

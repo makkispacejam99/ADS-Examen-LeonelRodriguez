@@ -12,6 +12,8 @@ public sealed class UserRules
     public const string RoleAdminOrManager = RoleAdmin + "," + RoleManager;
     public const string RoleFrontDesk = RoleAdmin + "," + RoleManager + "," + RoleReception;
 
+    private const int MaxPhotoLength = 400_000;
+
     private static readonly Dictionary<string, string> AllowedRoles = new(StringComparer.OrdinalIgnoreCase)
     {
         [RoleAdmin] = RoleAdmin,
@@ -65,6 +67,27 @@ public sealed class UserRules
         if (trimmed.Length < 2 || trimmed.Length > 120)
         {
             throw new DomainRuleException("El nombre completo debe tener entre 2 y 120 caracteres.");
+        }
+
+        return trimmed;
+    }
+
+    public string? NormalizeAndValidatePhoto(string? photoUrl)
+    {
+        if (string.IsNullOrWhiteSpace(photoUrl))
+        {
+            return null;
+        }
+
+        var trimmed = photoUrl.Trim();
+        if (!trimmed.StartsWith("data:image/", StringComparison.OrdinalIgnoreCase))
+        {
+            throw new DomainRuleException("La foto de perfil no tiene un formato valido.");
+        }
+
+        if (trimmed.Length > MaxPhotoLength)
+        {
+            throw new DomainRuleException("La foto de perfil es demasiado grande. Use una imagen mas liviana.");
         }
 
         return trimmed;

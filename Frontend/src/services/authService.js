@@ -2,6 +2,7 @@ import { apiRequest, setAuthToken } from "./apiClient";
 
 const SESSION_STORAGE_KEY = "salon_pos_session";
 const THEME_STORAGE_KEY = "salon_pos_theme";
+const IDLE_LIMIT_MS = 30 * 60 * 1000;
 
 const ROLE_DEFINITIONS = {
     Administrador: {
@@ -39,14 +40,37 @@ function buildSession(response) {
             name: response.user.fullName,
             email: response.user.email,
             role: response.user.role,
-            stylistId: response.user.stylistId ?? null
+            stylistId: response.user.stylistId ?? null,
+            photoUrl: response.user.photoUrl ?? null
         }
     };
 }
 
 function storeSession(session) {
-    localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(session));
+    sessionStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify({ ...session, lastActivityAt: Date.now() }));
     setAuthToken(session.token);
+}
+
+function readStoredSession() {
+    const raw = sessionStorage.getItem(SESSION_STORAGE_KEY);
+
+    if (!raw) {
+        return null;
+    }
+
+    try {
+        return JSON.parse(raw);
+    } catch {
+        clearStoredSession();
+        return null;
+    }
+}
+
+function isSessionExpired(session) {
+    const tokenExpired = Boolean(session?.expiresAt) && new Date(session.expiresAt).getTime() <= Date.now();
+    const idleExpired = !session?.lastActivityAt || Date.now() - session.lastActivityAt > IDLE_LIMIT_MS;
+
+    return tokenExpired || idleExpired;
 }
 
 export async function loginWithCredentials(email, password) {
@@ -78,29 +102,36 @@ export async function loginWithCredentials(email, password) {
 }
 
 export function getStoredSession() {
-    const raw = localStorage.getItem(SESSION_STORAGE_KEY);
-    if (!raw) {
-        return null;
-    }
+    const parsed = readStoredSession();
 
-    try {
-        const parsed = JSON.parse(raw);
-        const isExpired = parsed?.expiresAt && new Date(parsed.expiresAt).getTime() <= Date.now();
-
-        if (!parsed?.token || !parsed?.user?.role || !ROLE_DEFINITIONS[parsed.user.role] || isExpired) {
-            clearStoredSession();
-            return null;
-        }
-
-        setAuthToken(parsed.token);
-        return parsed;
-    } catch {
+    if (!parsed?.token || !parsed?.user?.role || !ROLE_DEFINITIONS[parsed.user.role] || isSessionExpired(parsed)) {
         clearStoredSession();
         return null;
     }
+
+    setAuthToken(parsed.token);
+    return parsed;
+}
+
+export function touchSession() {
+    const parsed = readStoredSession();
+
+    if (!parsed?.token) {
+        return;
+    }
+
+    parsed.lastActivityAt = Date.now();
+    sessionStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(parsed));
+}
+
+export function hasSessionExpiredByIdleTime() {
+    const parsed = readStoredSession();
+
+    return parsed ? isSessionExpired(parsed) : false;
 }
 
 export function clearStoredSession() {
+    sessionStorage.removeItem(SESSION_STORAGE_KEY);
     localStorage.removeItem(SESSION_STORAGE_KEY);
     setAuthToken(null);
 }

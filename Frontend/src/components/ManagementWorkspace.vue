@@ -49,7 +49,7 @@ const activeTab = ref(visibleTabs.value[0]?.id || "estilistas");
 
         <StylistsPanel v-if="activeTab === 'estilistas'" :can-manage="canTeam" />
         <SchedulesPanel v-else-if="activeTab === 'horarios'" :can-manage="canTeam" />
-        <UsersPanel v-else-if="activeTab === 'usuarios'" />
+        <UsersPanel v-else-if="activeTab === 'usuarios'" :current-user-id="props.user.id" />
     </section>
 </template>
 

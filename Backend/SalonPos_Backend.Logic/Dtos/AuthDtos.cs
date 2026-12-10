@@ -20,6 +20,7 @@ public sealed class UserSummaryDto
     public string Email { get; set; } = string.Empty;
     public string Role { get; set; } = string.Empty;
     public int? StylistId { get; set; }
+    public string? PhotoUrl { get; set; }
     public bool IsActive { get; set; }
 }
 
@@ -29,7 +30,13 @@ public sealed class CreateUserRequestDto
     public string Email { get; set; } = string.Empty;
     public string Password { get; set; } = string.Empty;
     public string Role { get; set; } = "Recepcion";
+    public string? PhotoUrl { get; set; }
     public bool IsActive { get; set; } = true;
+}
+
+public sealed class DeleteUserRequestDto
+{
+    public string Password { get; set; } = string.Empty;
 }
 
 public sealed class UpdateUserRequestDto
@@ -37,6 +44,7 @@ public sealed class UpdateUserRequestDto
     public string FullName { get; set; } = string.Empty;
     public string Email { get; set; } = string.Empty;
     public string Role { get; set; } = "Recepcion";
+    public string? PhotoUrl { get; set; }
     public bool IsActive { get; set; } = true;
     public string? NewPassword { get; set; }
 }

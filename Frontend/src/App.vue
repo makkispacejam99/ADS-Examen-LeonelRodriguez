@@ -15,7 +15,9 @@ import {
     getAllowedSections,
     getStoredSession,
     getStoredTheme,
-    setStoredTheme
+    hasSessionExpiredByIdleTime,
+    setStoredTheme,
+    touchSession
 } from "./services/authService";
 
 const session = ref(getStoredSession());
@@ -35,6 +37,7 @@ let targetY = 35;
 let currentX = 65;
 let currentY = 35;
 let animationFrameId = null;
+let idleTimerId = null;
 
 const allowedSections = computed(() => {
     const currentSession = session.value;
@@ -73,6 +76,27 @@ function handleLogout() {
     clearStoredSession();
     session.value = null;
     accessWarning.value = "";
+}
+
+function handleUserActivity() {
+    if (session.value) {
+        touchSession();
+    }
+}
+
+function checkIdleSession() {
+    if (!session.value || !hasSessionExpiredByIdleTime()) {
+        return;
+    }
+
+    handleLogout();
+    loginNotice.value = "Cerramos tu sesión por inactividad. Volvé a iniciar sesión.";
+}
+
+function handleVisibilityChange() {
+    if (document.visibilityState === "visible") {
+        checkIdleSession();
+    }
 }
 
 function handleUnauthorized() {
@@ -115,12 +139,25 @@ onMounted(() => {
         window.addEventListener("pointermove", handlePointerMove, { passive: true });
         animationFrameId = window.requestAnimationFrame(stepPointerAura);
     }
+
+    window.addEventListener("pointerdown", handleUserActivity, { passive: true });
+    window.addEventListener("keydown", handleUserActivity);
+    window.addEventListener("touchstart", handleUserActivity, { passive: true });
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    idleTimerId = window.setInterval(checkIdleSession, 60000);
 });
 
 onUnmounted(() => {
     window.removeEventListener("pointermove", handlePointerMove);
+    window.removeEventListener("pointerdown", handleUserActivity);
+    window.removeEventListener("keydown", handleUserActivity);
+    window.removeEventListener("touchstart", handleUserActivity);
+    document.removeEventListener("visibilitychange", handleVisibilityChange);
     if (animationFrameId !== null) {
         window.cancelAnimationFrame(animationFrameId);
+    }
+    if (idleTimerId !== null) {
+        window.clearInterval(idleTimerId);
     }
 });
 </script>

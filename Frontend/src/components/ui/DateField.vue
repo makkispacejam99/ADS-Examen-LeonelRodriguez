@@ -52,7 +52,6 @@ const displayLabel = computed(() => {
 
 const monthLabel = computed(() => `${MONTHS[view.value.month]} ${view.value.year}`);
 
-// Arma la cuadrícula del mes con los espacios vacíos antes del día 1.
 const cells = computed(() => {
     const first = new Date(view.value.year, view.value.month, 1);
     const offset = (first.getDay() + 6) % 7;
