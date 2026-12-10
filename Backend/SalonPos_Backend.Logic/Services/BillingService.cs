@@ -20,7 +20,7 @@ public class BillingService : IBillingService
         _billingRules = billingRules;
     }
 
-    public async Task<SaleResponseDto> CreateSaleAsync(CreateSaleRequestDto request)
+    public async Task<SaleResponseDto> CreateSaleAsync(CreateSaleRequestDto request, int? userId = null)
     {
         Appointment? appointment = null;
         int clientId = request.ClientId;
@@ -182,6 +182,7 @@ public class BillingService : IBillingService
             Notes = request.Notes?.Trim() ?? string.Empty,
             AppointmentId = appointment?.Id,
             ClientId = clientId,
+            CreatedByUserId = userId,
             Details = lineEntries.Select(e => new SaleDetail
             {
                 ServiceId = e.ServiceId,
@@ -222,6 +223,7 @@ public class BillingService : IBillingService
             .AsNoTracking()
             .Include(s => s.Client)
             .Include(s => s.Appointment)
+            .Include(s => s.CreatedByUser)
             .Include(s => s.Details)
                 .ThenInclude(d => d.Service)
             .Include(s => s.Details)
@@ -253,7 +255,8 @@ public class BillingService : IBillingService
             sale,
             sale.Client?.FullName ?? string.Empty,
             sale.Appointment?.Status ?? "Directa",
-            detailResponses);
+            detailResponses,
+            sale.CreatedByUser?.FullName);
     }
 
     public async Task<List<SaleHistoryItemDto>> GetSalesHistoryAsync(
@@ -303,6 +306,8 @@ public class BillingService : IBillingService
                 AppointmentId = s.AppointmentId,
                 ClientId = s.ClientId,
                 ClientName = s.Client != null ? s.Client.FullName : string.Empty,
+                CreatedByUserId = s.CreatedByUserId,
+                CreatedByName = s.CreatedByUser != null ? s.CreatedByUser.FullName : null,
                 PaymentMethod = s.PaymentMethod,
                 PaymentReference = s.PaymentReference,
                 SubtotalAmount = s.SubtotalAmount,
@@ -475,7 +480,8 @@ public class BillingService : IBillingService
         Sale sale,
         string clientName,
         string appointmentStatus,
-        List<SaleDetailResponseDto> details)
+        List<SaleDetailResponseDto> details,
+        string? createdByName = null)
     {
         return new SaleResponseDto
         {
@@ -486,6 +492,8 @@ public class BillingService : IBillingService
             AppointmentStatus = appointmentStatus,
             ClientId = sale.ClientId,
             ClientName = clientName,
+            CreatedByUserId = sale.CreatedByUserId,
+            CreatedByName = createdByName,
             PaymentMethod = sale.PaymentMethod,
             PaymentReference = sale.PaymentReference,
             SubtotalAmount = sale.SubtotalAmount,

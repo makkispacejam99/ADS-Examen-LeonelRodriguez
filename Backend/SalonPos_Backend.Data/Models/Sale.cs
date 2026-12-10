@@ -20,5 +20,7 @@ public class Sale
     public Appointment? Appointment { get; set; }
     public int ClientId { get; set; }
     public Client Client { get; set; } = null!;
+    public int? CreatedByUserId { get; set; }
+    public User? CreatedByUser { get; set; }
     public ICollection<SaleDetail> Details { get; set; } = new List<SaleDetail>();
 }

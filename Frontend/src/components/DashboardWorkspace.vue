@@ -1,14 +1,13 @@
 <script setup>
 import { computed, onMounted, ref } from "vue";
 import { SECTION_META } from "../data/dashboard";
-import { canSeeRevenue, canSeeStock } from "../services/authService";
+import { canSeeRevenue } from "../services/authService";
 import { loadDashboardData } from "../services/dashboardService";
 import AgendaSearch from "./dashboard/AgendaSearch.vue";
 import DashboardActivity from "./dashboard/DashboardActivity.vue";
 import DashboardMetrics from "./dashboard/DashboardMetrics.vue";
 import DashboardOverview from "./dashboard/DashboardOverview.vue";
 import DashboardShortcuts from "./dashboard/DashboardShortcuts.vue";
-import StockAlertModal from "./dashboard/StockAlertModal.vue";
 import TabLoader from "./ui/TabLoader.vue";
 
 const props = defineProps({
@@ -36,7 +35,6 @@ const currencyFormatter = new Intl.NumberFormat("es-HN", {
 
 const MIN_LOADER_MS = 700;
 const searchTerm = ref("");
-const showStockAlert = ref(false);
 const isLoading = ref(true);
 const loadError = ref("");
 const data = ref(createEmptyData());
@@ -94,27 +92,16 @@ const metrics = computed(() => {
 
     const list = [];
 
-    if (role === "Administrador") {
-        list.push({
-            id: "servicio",
-            label: "Servicio más pedido",
-            value: stats.topService ? stats.topService.name : "Sin datos",
-            detail: stats.topService
-                ? `${stats.topService.count} ${stats.topService.count === 1 ? "servicio" : "servicios"}`
-                : "Sin citas hoy",
-            icon: "auto_awesome",
-            tone: "gold"
-        });
-    } else {
-        list.push({
-            id: "citas",
-            label: "Citas de hoy",
-            value: String(stats.appointmentsCount),
-            detail: `${stats.inProgressCount} en atención`,
-            icon: "calendar_month",
-            tone: "gold"
-        });
-    }
+    list.push({
+        id: "servicio",
+        label: "Servicio más pedido",
+        value: stats.topService ? stats.topService.name : "Sin datos",
+        detail: stats.topService
+            ? `${stats.topService.count} ${stats.topService.count === 1 ? "servicio" : "servicios"}`
+            : "Sin citas hoy",
+        icon: "auto_awesome",
+        tone: "gold"
+    });
 
     if (canSeeRevenue(role)) {
         list.push({
@@ -127,15 +114,14 @@ const metrics = computed(() => {
         });
     }
 
-    if (canSeeStock(role)) {
+    if (canSeeRevenue(role)) {
         list.push({
-            id: "stock",
-            label: "Stock bajo",
-            value: `${stats.lowStockCount} insumos`,
-            detail: stats.lowStockCount ? "Revisá el inventario" : "Todo en orden",
-            icon: "inventory_2",
-            tone: "clay",
-            action: stats.lowStockCount ? "Ver insumos" : undefined
+            id: "isv",
+            label: "ISV cobrado hoy (15 %)",
+            value: currencyFormatter.format(stats.taxAmount || 0),
+            detail: "Impuesto incluido en las ventas",
+            icon: "receipt_long",
+            tone: "clay"
         });
     }
 
@@ -145,14 +131,13 @@ const metrics = computed(() => {
 function createEmptyData() {
     return {
         rows: [],
-        lowStockItems: [],
         stats: {
             appointmentsCount: 0,
             inProgressCount: 0,
             completedCount: 0,
             revenue: 0,
+            taxAmount: 0,
             salesCount: 0,
-            lowStockCount: 0,
             nextAppointment: null,
             topService: null
         }
@@ -180,11 +165,6 @@ async function loadData() {
 
 function openModule(sectionId) {
     emit("select-section", sectionId);
-}
-
-function handleRestockConfirm() {
-    showStockAlert.value = false;
-    openModule("catalogos");
 }
 
 onMounted(loadData);
@@ -216,7 +196,7 @@ onMounted(loadData);
                 <DashboardOverview :user="props.user"
                                    :meta="currentMeta"
                                    :stats="data.stats" />
-                <DashboardMetrics :metrics="metrics" @open-stock="showStockAlert = true" />
+                <DashboardMetrics :metrics="metrics" />
             </div>
 
             <div class="dash-bottom-grid">
@@ -227,10 +207,6 @@ onMounted(loadData);
             </div>
         </template>
 
-        <StockAlertModal v-if="showStockAlert"
-                         :items="data.lowStockItems"
-                         @close="showStockAlert = false"
-                         @confirm="handleRestockConfirm" />
     </section>
 </template>
 

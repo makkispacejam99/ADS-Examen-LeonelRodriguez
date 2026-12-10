@@ -27,6 +27,8 @@ public sealed class SaleResponseDto
     public string AppointmentStatus { get; set; } = string.Empty;
     public int ClientId { get; set; }
     public string ClientName { get; set; } = string.Empty;
+    public int? CreatedByUserId { get; set; }
+    public string? CreatedByName { get; set; }
     public string PaymentMethod { get; set; } = string.Empty;
     public string? PaymentReference { get; set; }
     public decimal SubtotalAmount { get; set; }
@@ -49,6 +51,8 @@ public sealed class SaleHistoryItemDto
     public int? AppointmentId { get; set; }
     public int ClientId { get; set; }
     public string ClientName { get; set; } = string.Empty;
+    public int? CreatedByUserId { get; set; }
+    public string? CreatedByName { get; set; }
     public string PaymentMethod { get; set; } = string.Empty;
     public string? PaymentReference { get; set; }
     public decimal SubtotalAmount { get; set; }

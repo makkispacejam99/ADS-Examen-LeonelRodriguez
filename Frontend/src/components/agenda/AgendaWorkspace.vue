@@ -203,28 +203,31 @@ onMounted(load);
 
         <template v-else>
             <div class="agenda-daybar">
-                <button type="button"
-                        class="catalog-icon-btn"
-                        aria-label="Día anterior"
-                        title="Día anterior"
-                        @click="shiftDay(-1)">
-                    <span class="material-symbols-rounded" aria-hidden="true">chevron_left</span>
-                </button>
+                <span class="agenda-daybar__label">{{ dateLabel }}</span>
 
-                <div class="agenda-daybar__date">
-                    <DateField v-model="selectedDate" id="agenda-date" />
-                    <span class="agenda-daybar__label">{{ dateLabel }}</span>
+                <div class="agenda-daybar__controls">
+                    <button type="button"
+                            class="catalog-icon-btn agenda-daybar__prev"
+                            aria-label="Día anterior"
+                            title="Día anterior"
+                            @click="shiftDay(-1)">
+                        <span class="material-symbols-rounded" aria-hidden="true">chevron_left</span>
+                    </button>
+
+                    <div class="agenda-daybar__date">
+                        <DateField v-model="selectedDate" id="agenda-date" />
+                    </div>
+
+                    <button type="button"
+                            class="catalog-icon-btn agenda-daybar__next"
+                            aria-label="Día siguiente"
+                            title="Día siguiente"
+                            @click="shiftDay(1)">
+                        <span class="material-symbols-rounded" aria-hidden="true">chevron_right</span>
+                    </button>
+
+                    <button type="button" class="pill-btn pill-btn--ghost agenda-daybar__today" @click="goToday">Hoy</button>
                 </div>
-
-                <button type="button"
-                        class="catalog-icon-btn"
-                        aria-label="Día siguiente"
-                        title="Día siguiente"
-                        @click="shiftDay(1)">
-                    <span class="material-symbols-rounded" aria-hidden="true">chevron_right</span>
-                </button>
-
-                <button type="button" class="pill-btn pill-btn--ghost" @click="goToday">Hoy</button>
             </div>
 
             <div class="agenda-filters" role="group" aria-label="Filtrar por estado">

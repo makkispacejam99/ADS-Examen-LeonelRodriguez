@@ -4,7 +4,7 @@ namespace SalonPos_Backend.Logic.Interfaces;
 
 public interface IBillingService
 {
-    Task<SaleResponseDto> CreateSaleAsync(CreateSaleRequestDto request);
+    Task<SaleResponseDto> CreateSaleAsync(CreateSaleRequestDto request, int? userId = null);
     Task<SaleResponseDto?> GetSaleByIdAsync(int saleId);
     Task<List<SaleHistoryItemDto>> GetSalesHistoryAsync(
         string? status = null,

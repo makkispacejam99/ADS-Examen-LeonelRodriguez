@@ -409,6 +409,9 @@ namespace SalonPos_Backend.Data.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
+                    b.Property<int?>("CreatedByUserId")
+                        .HasColumnType("int");
+
                     b.Property<string>("Notes")
                         .IsRequired()
                         .HasMaxLength(500)
@@ -453,6 +456,8 @@ namespace SalonPos_Backend.Data.Migrations
                     b.HasIndex("AppointmentId");
 
                     b.HasIndex("ClientId");
+
+                    b.HasIndex("CreatedByUserId");
 
                     b.ToTable("Sales");
                 });
@@ -900,9 +905,16 @@ namespace SalonPos_Backend.Data.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("SalonPos_Backend.Data.Models.User", "CreatedByUser")
+                        .WithMany()
+                        .HasForeignKey("CreatedByUserId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.Navigation("Appointment");
 
                     b.Navigation("Client");
+
+                    b.Navigation("CreatedByUser");
                 });
 
             modelBuilder.Entity("SalonPos_Backend.Data.Models.SaleDetail", b =>

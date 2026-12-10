@@ -24,6 +24,7 @@ public static class DependencyInjection
         services.AddScoped<ICategory, CategoryService>();
         services.AddScoped<IClient, ClientService>();
         services.AddScoped<IScheduleService, ScheduleService>();
+        services.AddScoped<IReportService, ReportService>();
         services.AddScoped<IServiceItem, ItemService>();
         services.AddScoped<IStockService, StockService>();
         services.AddScoped<IStylistService, StylistService>();

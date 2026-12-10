@@ -13,12 +13,14 @@ public class BillingRules
     public const string CurrencyCode = "HNL";
     private const decimal TaxRate = 0.15m;
 
-    private static readonly HashSet<string> AllowedPaymentMethods = new(StringComparer.OrdinalIgnoreCase)
+    public static IReadOnlyList<string> PaymentMethods { get; } = new[]
     {
         "Efectivo",
         "Tarjeta",
         "Transferencia"
     };
+
+    private static readonly HashSet<string> AllowedPaymentMethods = new(PaymentMethods, StringComparer.OrdinalIgnoreCase);
 
     public void ValidateUnitPrice(decimal unitPrice)
     {

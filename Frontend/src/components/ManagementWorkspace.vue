@@ -1,6 +1,7 @@
 <script setup>
 import { computed, ref } from "vue";
 import { canManageTeam, canManageUsers } from "../services/authService";
+import ReportsPanel from "./gestion/ReportsPanel.vue";
 import SchedulesPanel from "./catalog/SchedulesPanel.vue";
 import StylistsPanel from "./catalog/StylistsPanel.vue";
 import UsersPanel from "./gestion/UsersPanel.vue";
@@ -13,6 +14,7 @@ const props = defineProps({
 });
 
 const TABS = [
+    { id: "reportes", label: "Reportes" },
     { id: "estilistas", label: "Estilistas" },
     { id: "horarios", label: "Horarios" },
     { id: "usuarios", label: "Usuarios", adminOnly: true }
@@ -22,7 +24,7 @@ const canTeam = computed(() => canManageTeam(props.user.role));
 const canUsers = computed(() => canManageUsers(props.user.role));
 
 const visibleTabs = computed(() => TABS.filter((tab) => !tab.adminOnly || canUsers.value));
-const activeTab = ref(visibleTabs.value[0]?.id || "estilistas");
+const activeTab = ref(visibleTabs.value.find((tab) => tab.id === "reportes")?.id || visibleTabs.value[0]?.id || "estilistas");
 </script>
 
 <template>
@@ -31,7 +33,7 @@ const activeTab = ref(visibleTabs.value[0]?.id || "estilistas");
             <div class="catalog-workspace__heading">
                 <span class="catalog-workspace__kicker">Administración</span>
                 <h1>Gestión</h1>
-                <p class="catalog-workspace__subtitle">Horarios, estilistas y cuentas del salón.</p>
+                <p class="catalog-workspace__subtitle">Reportes, horarios, estilistas y cuentas del salón.</p>
             </div>
 
             <nav class="catalog-workspace__tabs" aria-label="Herramientas de gestión">
@@ -47,7 +49,8 @@ const activeTab = ref(visibleTabs.value[0]?.id || "estilistas");
             </nav>
         </header>
 
-        <StylistsPanel v-if="activeTab === 'estilistas'" :can-manage="canTeam" />
+        <ReportsPanel v-if="activeTab === 'reportes'" />
+        <StylistsPanel v-else-if="activeTab === 'estilistas'" :can-manage="canTeam" />
         <SchedulesPanel v-else-if="activeTab === 'horarios'" :can-manage="canTeam" />
         <UsersPanel v-else-if="activeTab === 'usuarios'" :current-user-id="props.user.id" />
     </section>

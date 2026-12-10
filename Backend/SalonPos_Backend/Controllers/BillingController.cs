@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Authorization;
+﻿using System.Security.Claims;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SalonPos_Backend.Logic.Domain;
 using SalonPos_Backend.Logic.Dtos;
@@ -32,7 +33,8 @@ public class BillingController : ControllerBase
     [HttpPost("sales")]
     public async Task<ActionResult<SaleResponseDto>> CreateSale([FromBody] CreateSaleRequestDto request)
     {
-        var result = await _billingService.CreateSaleAsync(request);
+        var userId = int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var parsedUserId) ? parsedUserId : (int?)null;
+        var result = await _billingService.CreateSaleAsync(request, userId);
         return CreatedAtAction(nameof(GetSaleById), new { saleId = result.Id }, result);
     }
 

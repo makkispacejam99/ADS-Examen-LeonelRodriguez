@@ -40,6 +40,7 @@ function buildDailySummary(sales) {
     const issued = sales.filter((sale) => sale.status !== "Anulada");
     return {
         revenue: issued.reduce((total, sale) => total + sale.totalAmount, 0),
+        taxAmount: issued.reduce((total, sale) => total + (sale.taxAmount || 0), 0),
         salesCount: issued.length
     };
 }
@@ -74,17 +75,6 @@ async function loadAppointments(user, date) {
     });
 }
 
-async function loadLowStock() {
-    const products = await apiRequest("/api/Stock/products/low-stock");
-    return products.map((product) => ({
-        id: product.id,
-        name: product.name,
-        category: product.category,
-        stock: product.currentStock,
-        minimum: product.minimumStock
-    }));
-}
-
 export async function loadDashboardData(user) {
     const today = new Date();
     const date = toApiDate(today);
@@ -92,12 +82,9 @@ export async function loadDashboardData(user) {
 
     const appointments = await loadAppointments(user, date);
 
-    const [sales, lowStockItems] = isStylist
-        ? [[], []]
-        : await Promise.all([
-            apiRequest("/api/Billing/sales", { query: { fromDate: date, toDate: date } }),
-            loadLowStock()
-        ]);
+    const sales = isStylist
+        ? []
+        : await apiRequest("/api/Billing/sales", { query: { fromDate: date, toDate: date } });
 
     const summary = buildDailySummary(sales);
     const orderedRows = appointments
@@ -108,14 +95,13 @@ export async function loadDashboardData(user) {
 
     return {
         rows: orderedRows,
-        lowStockItems,
         stats: {
             appointmentsCount: appointments.length,
             inProgressCount: appointments.filter((appointment) => appointment.status === "En proceso").length,
             completedCount: appointments.filter((appointment) => appointment.status === "Completada").length,
             revenue: summary.revenue,
+            taxAmount: summary.taxAmount,
             salesCount: summary.salesCount,
-            lowStockCount: lowStockItems.length,
             nextAppointment: upcoming || null,
             topService: isStylist ? null : findTopService(appointments)
         }

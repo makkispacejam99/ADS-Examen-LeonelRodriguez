@@ -383,3 +383,41 @@ select:disabled {
         transform: none;
     }
 }
+
+@media print {
+    * {
+        print-color-adjust: exact;
+        -webkit-print-color-adjust: exact;
+    }
+
+    body {
+        background-color: #fff;
+        overflow-x: visible;
+    }
+
+    body::before,
+    body::after {
+        display: none;
+    }
+
+    .topbar,
+    .catalog-workspace__head {
+        display: none !important;
+    }
+
+    .app-shell {
+        max-width: none;
+        min-height: 0;
+        padding: 0;
+    }
+
+    .app-main {
+        gap: 0.6rem;
+    }
+
+    .surface-card {
+        box-shadow: none;
+        backdrop-filter: none;
+        -webkit-backdrop-filter: none;
+    }
+}
