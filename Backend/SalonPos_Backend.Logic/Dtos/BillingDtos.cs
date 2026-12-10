@@ -24,6 +24,7 @@ public sealed class SaleResponseDto
     public DateTime CreatedAt { get; set; }
     public string Status { get; set; } = "Emitida";
     public int? AppointmentId { get; set; }
+    public string? StylistName { get; set; }
     public string AppointmentStatus { get; set; } = string.Empty;
     public int ClientId { get; set; }
     public string ClientName { get; set; } = string.Empty;
@@ -49,6 +50,8 @@ public sealed class SaleHistoryItemDto
     public DateTime CreatedAt { get; set; }
     public string Status { get; set; } = "Emitida";
     public int? AppointmentId { get; set; }
+    public string? StylistName { get; set; }
+    public string? Type { get; set; }
     public int ClientId { get; set; }
     public string ClientName { get; set; } = string.Empty;
     public int? CreatedByUserId { get; set; }

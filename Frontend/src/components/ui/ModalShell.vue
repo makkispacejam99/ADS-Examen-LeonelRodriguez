@@ -177,6 +177,32 @@ onUnmounted(() => {
         }
     }
 
+    @media print {
+        .modal-backdrop:has(.receipt) {
+            position: static !important;
+            inset: auto !important;
+            display: block !important;
+            width: auto !important;
+            height: auto !important;
+            padding: 0 !important;
+            background: transparent !important;
+            backdrop-filter: none !important;
+            -webkit-backdrop-filter: none !important;
+        }
+
+        .modal-panel:has(.receipt) {
+            width: 100% !important;
+            max-height: none !important;
+            height: auto !important;
+            border: none !important;
+            box-shadow: none !important;
+        }
+
+        .modal-panel:has(.receipt) .modal-panel__body {
+            overflow: visible !important;
+        }
+    }
+
     @media (prefers-reduced-motion: reduce) {
         .modal-backdrop,
         .modal-panel {

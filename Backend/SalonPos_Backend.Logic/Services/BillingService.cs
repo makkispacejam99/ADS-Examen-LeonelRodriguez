@@ -214,7 +214,7 @@ public class BillingService : IBillingService
             Subtotal = d.Subtotal
         }).ToList();
 
-        return MapToSaleResponse(sale, client.FullName, appointment?.Status ?? "Directa", detailResponses);
+        return MapToSaleResponse(sale, client.FullName, appointment?.Status ?? "Directa", detailResponses, null, appointment?.StylistId);
     }
 
     public async Task<SaleResponseDto?> GetSaleByIdAsync(int saleId)
@@ -222,7 +222,7 @@ public class BillingService : IBillingService
         var sale = await _dbContext.Sales
             .AsNoTracking()
             .Include(s => s.Client)
-            .Include(s => s.Appointment)
+            .Include(s => s.Appointment).ThenInclude(a => a.Stylist)
             .Include(s => s.CreatedByUser)
             .Include(s => s.Details)
                 .ThenInclude(d => d.Service)
@@ -256,18 +256,23 @@ public class BillingService : IBillingService
             sale.Client?.FullName ?? string.Empty,
             sale.Appointment?.Status ?? "Directa",
             detailResponses,
-            sale.CreatedByUser?.FullName);
+            sale.CreatedByUser?.FullName,
+            sale.Appointment?.StylistId);
     }
 
     public async Task<List<SaleHistoryItemDto>> GetSalesHistoryAsync(
         string? status = null,
         string? paymentMethod = null,
         DateTime? fromDate = null,
-        DateTime? toDate = null)
+        DateTime? toDate = null,
+        string? search = null,
+        int? stylistId = null,
+        string? type = null)
     {
         var query = _dbContext.Sales
             .AsNoTracking()
             .Include(s => s.Client)
+            .Include(s => s.Appointment).ThenInclude(a => a.Stylist)
             .Include(s => s.Details)
             .AsQueryable();
 
@@ -295,6 +300,31 @@ public class BillingService : IBillingService
             query = query.Where(s => s.CreatedAt < endBoundary);
         }
 
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            var normalizedSearch = search.Trim().ToLower();
+            query = query.Where(s => s.Client.FullName.ToLower().Contains(normalizedSearch)
+                || s.Id.ToString().Contains(normalizedSearch));
+        }
+
+        if (stylistId.HasValue)
+        {
+            query = query.Where(s => s.Appointment != null && s.Appointment.StylistId == stylistId.Value);
+        }
+
+        if (!string.IsNullOrWhiteSpace(type))
+        {
+            var normalizedType = type.Trim();
+            if (string.Equals(normalizedType, "Cita", StringComparison.OrdinalIgnoreCase))
+            {
+                query = query.Where(s => s.AppointmentId != null);
+            }
+            else if (string.Equals(normalizedType, "Directa", StringComparison.OrdinalIgnoreCase))
+            {
+                query = query.Where(s => s.AppointmentId == null);
+            }
+        }
+
         return await query
             .OrderByDescending(s => s.CreatedAt)
             .ThenByDescending(s => s.Id)
@@ -307,6 +337,8 @@ public class BillingService : IBillingService
                 ClientId = s.ClientId,
                 ClientName = s.Client != null ? s.Client.FullName : string.Empty,
                 CreatedByUserId = s.CreatedByUserId,
+                StylistName = s.Appointment != null && s.Appointment.Stylist != null ? s.Appointment.Stylist.FullName : null,
+                Type = s.AppointmentId != null ? "Cita" : "Directa",
                 CreatedByName = s.CreatedByUser != null ? s.CreatedByUser.FullName : null,
                 PaymentMethod = s.PaymentMethod,
                 PaymentReference = s.PaymentReference,
@@ -483,14 +515,22 @@ public class BillingService : IBillingService
         string clientName,
         string appointmentStatus,
         List<SaleDetailResponseDto> details,
-        string? createdByName = null)
+        string? createdByName = null,
+        int? stylistId = null)
     {
+        string? stylistName = null;
+        if (stylistId.HasValue)
+        {
+            stylistName = sale.Appointment?.Stylist?.FullName;
+        }
+
         return new SaleResponseDto
         {
             Id = sale.Id,
             CreatedAt = sale.CreatedAt,
             Status = sale.Status,
             AppointmentId = sale.AppointmentId,
+            StylistName = stylistName,
             AppointmentStatus = appointmentStatus,
             ClientId = sale.ClientId,
             ClientName = clientName,

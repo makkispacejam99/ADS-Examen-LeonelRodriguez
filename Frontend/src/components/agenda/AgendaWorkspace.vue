@@ -16,6 +16,8 @@ const props = defineProps({
     }
 });
 
+const emit = defineEmits(["charge-appointment"]);
+
 const STATUSES = ["Programada", "Confirmada", "En proceso", "Completada", "Cancelada"];
 
 const FILTERS = [
@@ -40,6 +42,7 @@ const currency = new Intl.NumberFormat("es-HN", {
 const isStylist = props.user.role === "Estilista";
 const ownStylistId = props.user.stylistId ?? null;
 const canCreate = canManageClients(props.user.role);
+const canCharge = canManageClients(props.user.role);
 
 const appointments = ref([]);
 const selectedDate = ref(toIsoDate(new Date()));
@@ -296,6 +299,14 @@ onMounted(load);
                     </div>
 
                     <span class="agenda-slot__total">{{ currency.format(row.totalAmount) }}</span>
+
+                    <button v-if="canCharge && row.status !== 'Cancelada' && row.status !== 'Completada'"
+                            type="button"
+                            class="pill-btn pill-btn--primary agenda-slot__charge"
+                            @click="emit('charge-appointment', row)">
+                        <span class="material-symbols-rounded" aria-hidden="true">point_of_sale</span>
+                        Cobrar
+                    </button>
 
                     <SelectField class="agenda-slot__status"
                                  :class="`agenda-slot__status--${statusTone(row.status)}`"

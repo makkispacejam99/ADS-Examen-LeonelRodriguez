@@ -24,9 +24,12 @@ public class BillingController : ControllerBase
         [FromQuery] string? status = null,
         [FromQuery] string? paymentMethod = null,
         [FromQuery] DateTime? fromDate = null,
-        [FromQuery] DateTime? toDate = null)
+        [FromQuery] DateTime? toDate = null,
+        [FromQuery] string? search = null,
+        [FromQuery] int? stylistId = null,
+        [FromQuery] string? type = null)
     {
-        var sales = await _billingService.GetSalesHistoryAsync(status, paymentMethod, fromDate, toDate);
+        var sales = await _billingService.GetSalesHistoryAsync(status, paymentMethod, fromDate, toDate, search, stylistId, type);
         return Ok(sales);
     }
 

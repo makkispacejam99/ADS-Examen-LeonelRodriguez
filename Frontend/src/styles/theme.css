@@ -405,6 +405,43 @@ select:disabled {
         display: none !important;
     }
 
+    .modal-backdrop:not(:has(.receipt)) {
+        display: none !important;
+    }
+
+    body:has(.receipt) .app-shell {
+        display: none !important;
+    }
+
+    .modal-backdrop:has(.receipt) {
+        position: static !important;
+        padding: 0 !important;
+        background-color: transparent !important;
+        backdrop-filter: none !important;
+        -webkit-backdrop-filter: none !important;
+    }
+
+    .modal-panel:has(.receipt) {
+        width: 100% !important;
+        max-height: none !important;
+        border: none !important;
+        box-shadow: none !important;
+    }
+
+    .modal-panel:has(.receipt) .modal-panel__head,
+    .modal-panel:has(.receipt) .modal-panel__foot {
+        display: none !important;
+    }
+
+    .modal-panel:has(.receipt) .modal-panel__body {
+        overflow: visible !important;
+        padding: 0 !important;
+    }
+
+    .receipt {
+        display: block !important;
+    }
+
     .app-shell {
         max-width: none;
         min-height: 0;
@@ -413,6 +450,70 @@ select:disabled {
 
     .app-main {
         gap: 0.6rem;
+    }
+
+    html,
+    body,
+    #app {
+        height: auto !important;
+        min-height: 0 !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        overflow: hidden !important;
+    }
+
+    #app > * {
+        display: none !important;
+    }
+
+    body:has(.receipt) #app > * {
+        display: block !important;
+    }
+
+    body:has(.receipt) #app > .app-shell {
+        display: none !important;
+    }
+
+    html:has(.receipt),
+    body:has(.receipt),
+    body:has(.receipt) #app {
+        overflow: visible !important;
+    }
+
+    body:has(.receipt) * {
+        animation: none !important;
+        transform: none !important;
+    }
+
+    body:has(.receipt)::before,
+    body:has(.receipt)::after,
+    body:has(.receipt) .topbar,
+    body:has(.receipt) .app-main {
+        display: none !important;
+    }
+
+    body:has(.receipt) .modal-panel,
+    body:has(.receipt) .modal-panel__body {
+        width: 100% !important;
+        max-width: none !important;
+        overflow: visible !important;
+        padding: 0 !important;
+    }
+
+    .modal-panel:has(.receipt) .modal-panel__head,
+    .modal-panel:has(.receipt) .modal-panel__foot {
+        display: none !important;
+    }
+
+    .receipt {
+        width: 100% !important;
+        max-width: 700px;
+        margin: 0 auto;
+    }
+
+    .receipt * {
+        box-shadow: none !important;
+        text-shadow: none !important;
     }
 
     .surface-card {

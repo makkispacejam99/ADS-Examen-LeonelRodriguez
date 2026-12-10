@@ -10,7 +10,10 @@ public interface IBillingService
         string? status = null,
         string? paymentMethod = null,
         DateTime? fromDate = null,
-        DateTime? toDate = null);
+        DateTime? toDate = null,
+        string? search = null,
+        int? stylistId = null,
+        string? type = null);
     Task<VoidSaleResponseDto> VoidSaleAsync(int saleId, VoidSaleRequestDto request);
     Task<CancelAppointmentResponseDto> CancelAppointmentAsync(int appointmentId, CancelAppointmentRequestDto request, int? userId = null);
 }

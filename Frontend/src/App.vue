@@ -6,6 +6,7 @@ import CatalogWorkspace from "./components/CatalogWorkspace.vue";
 import DashboardWorkspace from "./components/DashboardWorkspace.vue";
 import ManagementWorkspace from "./components/ManagementWorkspace.vue";
 import MyScheduleWorkspace from "./components/MyScheduleWorkspace.vue";
+import PosWorkspace from "./components/pos/PosWorkspace.vue";
 import LoginView from "./views/LoginView.vue";
 import TabLoader from "./components/ui/TabLoader.vue";
 import { setUnauthorizedHandler } from "./services/apiClient";
@@ -31,6 +32,7 @@ const activeSection = ref(
         ? pickDefaultSection(getAllowedSections(session.value.user.role))
         : "agenda"
 );
+const chargePreset = ref(null);
 
 let targetX = 65;
 let targetY = 35;
@@ -69,7 +71,15 @@ function handleSelectSection(sectionId) {
         activeSection.value = pickDefaultSection(allowedSections.value);
         return;
     }
+    if (sectionId !== "pos") {
+        chargePreset.value = null;
+    }
     activeSection.value = sectionId;
+}
+
+function handleChargeAppointment(appointment) {
+    chargePreset.value = appointment;
+    activeSection.value = "pos";
 }
 
 function handleLogout() {
@@ -190,7 +200,13 @@ onUnmounted(() => {
             <Transition name="tab-switch" mode="out-in">
                 <AgendaWorkspace v-if="activeSection === 'agenda'"
                                  key="agenda"
-                                 :user="session.user" />
+                                 :user="session.user"
+                                 @charge-appointment="handleChargeAppointment" />
+                <PosWorkspace v-else-if="activeSection === 'pos'"
+                              :key="`pos-${chargePreset?.id ?? 'direct'}`"
+                              :user="session.user"
+                              :preset="chargePreset"
+                              @preset-used="chargePreset = null" />
                 <CatalogWorkspace v-else-if="activeSection === 'catalogos'"
                                   key="catalogos"
                                   :user="session.user" />
