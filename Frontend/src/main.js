@@ -1,5 +1,9 @@
 import './styles/palette.css';
 import './styles/theme.css';
+import './styles/catalog.css';
+import './styles/catalog-tables.css';
+import './styles/controls.css';
+import './styles/agenda.css';
 import { createApp } from 'vue'
 import App from './App.vue'
 

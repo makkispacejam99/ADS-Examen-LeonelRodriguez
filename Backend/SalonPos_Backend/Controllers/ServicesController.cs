@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using SalonPos_Backend.Data.Models;
 using SalonPos_Backend.Logic.Domain;
 using SalonPos_Backend.Logic.DTOs;
@@ -8,6 +9,7 @@ namespace SalonPos_Backend.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
+[Authorize]
 public class ServicesController : ControllerBase
 {
     private readonly IServiceItem _serviceItem;
@@ -37,6 +39,7 @@ public class ServicesController : ControllerBase
     }
 
     [HttpPost]
+    [Authorize(Roles = UserRules.RoleAdminOrManager)]
     public async Task<ActionResult<ServiceResponseDto>> Create([FromBody] CreateServiceDto dto)
     {
         var service = new Service
@@ -54,6 +57,7 @@ public class ServicesController : ControllerBase
     }
 
     [HttpPut("{id:int}")]
+    [Authorize(Roles = UserRules.RoleAdminOrManager)]
     public async Task<ActionResult<ServiceResponseDto>> Update(int id, [FromBody] UpdateServiceDto dto)
     {
         var service = new Service
@@ -71,6 +75,7 @@ public class ServicesController : ControllerBase
     }
 
     [HttpDelete("{id:int}")]
+    [Authorize(Roles = UserRules.RoleAdminOrManager)]
     public async Task<IActionResult> Delete(int id)
     {
         await _serviceItem.DeleteAsync(id);

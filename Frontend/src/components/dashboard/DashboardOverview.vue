@@ -7,6 +7,10 @@ const props = defineProps({
     meta: {
         type: Object,
         required: true
+    },
+    stats: {
+        type: Object,
+        required: true
     }
 });
 </script>
@@ -18,8 +22,12 @@ const props = defineProps({
             <p class="overview-copy">{{ props.meta.subtitle }}</p>
 
             <div class="overview-chips">
-                <span class="overview-chip overview-chip--gold">18 citas</span>
-                <span class="overview-chip overview-chip--sand">4 en atención</span>
+                <span class="overview-chip overview-chip--gold">
+                    {{ props.stats.appointmentsCount }} citas
+                </span>
+                <span class="overview-chip overview-chip--sand">
+                    {{ props.stats.inProgressCount }} en atención
+                </span>
             </div>
         </div>
     </article>

@@ -1,0 +1,278 @@
+.catalog-toolbar__actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+}
+
+.service-table {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border: 1px solid var(--glass-border);
+    border-radius: var(--radius-card);
+    background-color: var(--surface-card);
+    box-shadow: var(--card-shadow);
+}
+
+.service-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1.6fr) 100px 96px 112px auto auto;
+    gap: 0.7rem;
+    align-items: center;
+    padding: 0.8rem 1rem;
+    border-top: 1px solid var(--border-subtle);
+}
+
+.service-row--head {
+    padding: 0.55rem 1rem;
+    border-top: none;
+    background-color: color-mix(in srgb, var(--bg-elevated) 55%, transparent);
+}
+
+.service-row--head span {
+    font-size: 0.65rem;
+    font-weight: 700;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    color: var(--text-secondary);
+}
+
+.service-row--head .is-right {
+    text-align: right;
+}
+
+.service-row__category {
+    display: inline-flex;
+    margin-bottom: 0.25rem;
+    padding: 0.12rem 0.5rem;
+    border-radius: var(--radius-pill);
+    background-color: var(--tone-sand);
+    color: var(--tone-ink);
+    font-size: 0.64rem;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+}
+
+.service-row__name {
+    font-family: var(--font-display);
+    font-style: italic;
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+.service-row__meta {
+    margin-top: 0.15rem;
+    overflow: hidden;
+    font-size: 0.78rem;
+    color: var(--text-secondary);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.service-row__price {
+    font-family: var(--font-display);
+    font-style: italic;
+    font-size: 0.98rem;
+    text-align: right;
+    color: var(--text-primary);
+    font-variant-numeric: tabular-nums;
+}
+
+.service-row__price--total {
+    font-weight: 700;
+}
+
+.service-row__label {
+    display: none;
+}
+
+.service-row__actions {
+    display: inline-flex;
+    justify-content: flex-end;
+    gap: 0.3rem;
+}
+
+.service-pagination {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.6rem;
+    flex-wrap: wrap;
+    margin-top: 0.65rem;
+}
+
+.service-pagination__range {
+    font-size: 0.78rem;
+    color: var(--text-secondary);
+}
+
+.service-pagination__controls {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+}
+
+.service-pagination__controls .catalog-icon-btn:disabled {
+    opacity: 0.4;
+    cursor: default;
+}
+
+.service-pagination__page {
+    min-width: 32px;
+    height: 32px;
+    padding: 0 0.35rem;
+    border: 1px solid var(--glass-border);
+    border-radius: var(--radius-pill);
+    background-color: var(--glass-bg);
+    color: var(--text-secondary);
+    font-family: var(--font-sans);
+    font-size: 0.8rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background-color 0.16s ease, color 0.16s ease;
+}
+
+.service-pagination__page:hover {
+    color: var(--text-primary);
+}
+
+.service-pagination__page--active,
+.service-pagination__page--active:hover {
+    background-color: var(--accent-primary);
+    border-color: transparent;
+    color: var(--on-accent);
+}
+
+.schedule-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: 0.7rem;
+}
+
+.schedule-card {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border: 1px solid var(--glass-border);
+    border-radius: var(--radius-card);
+    background-color: var(--surface-card);
+    box-shadow: var(--card-shadow);
+}
+
+.schedule-card__head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.6rem;
+    padding: 0.9rem 1rem 0.65rem;
+}
+
+.schedule-card__name {
+    font-family: var(--font-display);
+    font-style: italic;
+    font-size: 1.05rem;
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+.schedule-card__specialty {
+    margin-top: 0.1rem;
+    font-size: 0.78rem;
+    color: var(--text-secondary);
+}
+
+.schedule-card__actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+}
+
+.schedule-days {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.schedule-day {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.55rem 1rem;
+    border-top: 1px solid var(--border-subtle);
+}
+
+.schedule-day__name {
+    min-width: 84px;
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: var(--text-primary);
+}
+
+.schedule-day__hours {
+    flex: 1;
+    font-family: var(--font-display);
+    font-style: italic;
+    font-size: 0.92rem;
+    color: var(--text-secondary);
+    font-variant-numeric: tabular-nums;
+}
+
+.schedule-day--empty {
+    font-size: 0.8rem;
+    color: var(--text-secondary);
+}
+
+.schedule-day__actions {
+    display: inline-flex;
+    gap: 0.3rem;
+}
+
+@media (max-width: 900px) {
+    .service-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.4rem 0.9rem;
+    }
+
+    .service-row.service-row--head {
+        display: none;
+    }
+
+    .service-row__info {
+        flex: 1 1 100%;
+    }
+
+    .service-row__meta {
+        white-space: normal;
+    }
+
+    .service-row__price {
+        display: flex;
+        flex-direction: column;
+        gap: 0.05rem;
+        text-align: left;
+        font-size: 0.95rem;
+    }
+
+    .service-row__label {
+        display: block;
+        font-family: var(--font-sans);
+        font-style: normal;
+        font-size: 0.6rem;
+        font-weight: 700;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: var(--text-secondary);
+    }
+
+    .service-row__actions {
+        margin-left: auto;
+    }
+
+    .schedule-list {
+        grid-template-columns: 1fr;
+    }
+}

@@ -375,6 +375,12 @@ namespace SalonPos_Backend.Data.Migrations
                             Id = 3,
                             Description = "Consulta de agenda y servicios asignados",
                             Name = "Estilista"
+                        },
+                        new
+                        {
+                            Id = 4,
+                            Description = "Acceso alto al salon, sin gestion avanzada de usuarios",
+                            Name = "Gerente"
                         });
                 });
 
@@ -749,12 +755,17 @@ namespace SalonPos_Backend.Data.Migrations
                     b.Property<int>("RoleId")
                         .HasColumnType("int");
 
+                    b.Property<int?>("StylistId")
+                        .HasColumnType("int");
+
                     b.HasKey("Id");
 
                     b.HasIndex("Email")
                         .IsUnique();
 
                     b.HasIndex("RoleId");
+
+                    b.HasIndex("StylistId");
 
                     b.ToTable("Users", (string)null);
 
@@ -765,8 +776,36 @@ namespace SalonPos_Backend.Data.Migrations
                             Email = "admin@salonpos.hn",
                             FullName = "Carlos Rivera",
                             IsActive = true,
-                            PasswordHash = "AQAAAAIAAYagAAAAEO7+8rX2+0W5x9vK3qL1mN8pR4tY6wZ2cV5bN7mQ9xL0kP3jH5gF8dS2aW4eR6t==",
+                            PasswordHash = "31CDxzEb0/dM+++dMj2NYw==:ouyAMZKPlpBvDmme82k5pGOU21LR0to7bsdqhpW1DD4=",
                             RoleId = 1
+                        },
+                        new
+                        {
+                            Id = 2,
+                            Email = "recepcion@salonpos.hn",
+                            FullName = "Maria Lopez",
+                            IsActive = true,
+                            PasswordHash = "turh+KAY3I+TPgZFHjBtPA==:4uclDeqhmc5AxJTS8AfCP+GPUJn4YOFMNH9rNK5BG+Y=",
+                            RoleId = 2
+                        },
+                        new
+                        {
+                            Id = 4,
+                            Email = "gerente@salonpos.hn",
+                            FullName = "Daniela Castro",
+                            IsActive = true,
+                            PasswordHash = "31CDxzEb0/dM+++dMj2NYw==:ouyAMZKPlpBvDmme82k5pGOU21LR0to7bsdqhpW1DD4=",
+                            RoleId = 4
+                        },
+                        new
+                        {
+                            Id = 3,
+                            Email = "estilista@salonpos.hn",
+                            FullName = "Yesenia Orellana",
+                            IsActive = true,
+                            PasswordHash = "5cUbE6g8jrgG+lkwAkSTrQ==:XJPxJxY2/okbesx0J//jJrpODVB0ogBgiLfEv3Ez6dg=",
+                            RoleId = 3,
+                            StylistId = 1
                         });
                 });
 
@@ -918,7 +957,14 @@ namespace SalonPos_Backend.Data.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("SalonPos_Backend.Data.Models.Stylist", "Stylist")
+                        .WithMany()
+                        .HasForeignKey("StylistId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.Navigation("Role");
+
+                    b.Navigation("Stylist");
                 });
 
             modelBuilder.Entity("SalonPos_Backend.Data.Models.Appointment", b =>

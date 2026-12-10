@@ -1,0 +1,315 @@
+<script setup>
+import { computed, onMounted, ref } from "vue";
+import { getClients } from "../../services/clientService";
+import { getServices, getStylists } from "../../services/catalogService";
+import { createAppointment } from "../../services/appointmentService";
+import DateField from "../ui/DateField.vue";
+import ModalShell from "../ui/ModalShell.vue";
+import SelectField from "../ui/SelectField.vue";
+import TimeField from "../ui/TimeField.vue";
+
+const props = defineProps({
+    date: {
+        type: String,
+        required: true
+    }
+});
+
+const emit = defineEmits(["close", "created"]);
+
+const currency = new Intl.NumberFormat("es-HN", {
+    style: "currency",
+    currency: "HNL",
+    minimumFractionDigits: 2
+});
+
+const clients = ref([]);
+const stylists = ref([]);
+const services = ref([]);
+const selectedServiceId = ref("");
+const isLoading = ref(true);
+const loadError = ref("");
+const formError = ref("");
+const isSaving = ref(false);
+const form = ref(emptyForm());
+
+const activeClients = computed(() => clients.value.filter((client) => client.isActive));
+const activeStylists = computed(() => stylists.value.filter((stylist) => stylist.isActive));
+const activeServices = computed(() => services.value.filter((service) => service.isActive));
+
+const clientOptions = computed(() =>
+    activeClients.value.map((client) => ({ value: String(client.id), label: client.fullName }))
+);
+
+const stylistOptions = computed(() =>
+    activeStylists.value.map((stylist) => ({ value: String(stylist.id), label: stylist.fullName }))
+);
+
+const serviceOptions = computed(() =>
+    activeServices.value.map((service) => ({
+        value: String(service.id),
+        label: `${service.name} · ${currency.format(service.price)}`
+    }))
+);
+
+// Une cada servicio elegido con sus datos de precio y duración.
+const pickedServices = computed(() =>
+    form.value.services.map((line) => {
+        const service = services.value.find((item) => item.id === line.serviceId);
+
+        return {
+            serviceId: line.serviceId,
+            quantity: line.quantity,
+            name: service?.name ?? "",
+            price: service?.price ?? 0,
+            durationMinutes: service?.durationMinutes ?? 0
+        };
+    })
+);
+
+const baseTotal = computed(() =>
+    pickedServices.value.reduce((sum, service) => sum + service.price * service.quantity, 0)
+);
+
+const taxTotal = computed(() => Math.round(baseTotal.value * 0.15 * 100) / 100);
+
+const grandTotal = computed(() => Math.round((baseTotal.value + taxTotal.value) * 100) / 100);
+
+const totalMinutes = computed(() =>
+    pickedServices.value.reduce((sum, service) => sum + service.durationMinutes * service.quantity, 0)
+);
+
+const endTime = computed(() => {
+    if (!form.value.time || totalMinutes.value <= 0) {
+        return "";
+    }
+
+    const [hours, minutes] = form.value.time.split(":").map(Number);
+    const start = hours * 60 + minutes + totalMinutes.value;
+    const endHours = String(Math.floor(start / 60) % 24).padStart(2, "0");
+    const endMinutes = String(start % 60).padStart(2, "0");
+
+    return `${endHours}:${endMinutes}`;
+});
+
+function emptyForm() {
+    return {
+        clientId: "",
+        stylistId: "",
+        date: props.date,
+        time: "09:00",
+        notes: "",
+        services: []
+    };
+}
+
+// Agrega un servicio a la cita sin repetirlo.
+function addService() {
+    const serviceId = Number(selectedServiceId.value);
+
+    if (!serviceId || form.value.services.some((line) => line.serviceId === serviceId)) {
+        return;
+    }
+
+    form.value.services.push({ serviceId, quantity: 1 });
+    selectedServiceId.value = "";
+}
+
+// Sube o baja la cantidad de un servicio de la cita.
+function changeQuantity(line, delta) {
+    const next = line.quantity + delta;
+
+    if (next < 1 || next > 10) {
+        return;
+    }
+
+    line.quantity = next;
+}
+
+function removeService(serviceId) {
+    form.value.services = form.value.services.filter((line) => line.serviceId !== serviceId);
+}
+
+function validateForm() {
+    if (!form.value.clientId) {
+        return "Elegí un cliente para la cita.";
+    }
+
+    if (!form.value.stylistId) {
+        return "Elegí un estilista para la cita.";
+    }
+
+    if (!form.value.date || !form.value.time) {
+        return "Indicá la fecha y la hora de la cita.";
+    }
+
+    if (!form.value.services.length) {
+        return "Agregá al menos un servicio a la cita.";
+    }
+
+    return "";
+}
+
+async function loadCatalog() {
+    try {
+        const [clientList, stylistList, serviceList] = await Promise.all([
+            getClients(),
+            getStylists(),
+            getServices()
+        ]);
+
+        clients.value = clientList;
+        stylists.value = stylistList;
+        services.value = serviceList;
+    } catch (error) {
+        loadError.value = error.message;
+    } finally {
+        isLoading.value = false;
+    }
+}
+
+async function submit() {
+    const message = validateForm();
+
+    if (message) {
+        formError.value = message;
+        return;
+    }
+
+    isSaving.value = true;
+    formError.value = "";
+
+    try {
+        await createAppointment({
+            clientId: Number(form.value.clientId),
+            stylistId: Number(form.value.stylistId),
+            appointmentDate: `${form.value.date}T${form.value.time}:00`,
+            notes: form.value.notes.trim(),
+            services: form.value.services.map((line) => ({
+                serviceId: line.serviceId,
+                quantity: line.quantity
+            }))
+        });
+
+        emit("created");
+    } catch (error) {
+        formError.value = error.message;
+    } finally {
+        isSaving.value = false;
+    }
+}
+
+onMounted(loadCatalog);
+</script>
+
+<template>
+    <ModalShell title="Nueva cita" subtitle="Reservá el turno con cliente, estilista y servicios." wide @close="emit('close')">
+        <p v-if="isLoading" class="catalog-state">Cargando datos...</p>
+
+        <div v-else-if="loadError" class="catalog-state catalog-state--error" role="alert">
+            <p>{{ loadError }}</p>
+        </div>
+
+        <form v-else class="catalog-form" @submit.prevent="submit">
+            <p v-if="formError" class="catalog-form__error" role="alert">{{ formError }}</p>
+
+            <div class="catalog-form__row">
+                <div class="catalog-form__field">
+                    <label class="catalog-form__label" for="appointment-client">Cliente</label>
+                    <SelectField id="appointment-client"
+                                 v-model="form.clientId"
+                                 placeholder="Elegí un cliente"
+                                 :options="clientOptions" />
+                </div>
+
+                <div class="catalog-form__field">
+                    <label class="catalog-form__label" for="appointment-stylist">Estilista</label>
+                    <SelectField id="appointment-stylist"
+                                 v-model="form.stylistId"
+                                 placeholder="Elegí un estilista"
+                                 :options="stylistOptions" />
+                </div>
+            </div>
+
+            <div class="catalog-form__row">
+                <div class="catalog-form__field">
+                    <label class="catalog-form__label" for="appointment-date">Fecha</label>
+                    <DateField id="appointment-date" v-model="form.date" />
+                </div>
+
+                <div class="catalog-form__field">
+                    <label class="catalog-form__label" for="appointment-time">Hora de inicio</label>
+                    <TimeField id="appointment-time" v-model="form.time" />
+                </div>
+            </div>
+
+            <div class="catalog-form__field">
+                <label class="catalog-form__label" for="appointment-service">Servicios</label>
+                <div class="appointment-picker">
+                    <SelectField id="appointment-service"
+                                 v-model="selectedServiceId"
+                                 placeholder="Elegí un servicio"
+                                 :options="serviceOptions" />
+                    <button type="button" class="pill-btn pill-btn--ghost" @click="addService">Agregar</button>
+                </div>
+            </div>
+
+            <ul v-if="pickedServices.length" class="appointment-lines">
+                <li v-for="line in pickedServices" :key="line.serviceId" class="appointment-line">
+                    <div class="appointment-line__info">
+                        <p class="appointment-line__name">{{ line.name }}</p>
+                        <p class="appointment-line__meta">{{ line.durationMinutes }} min · {{ currency.format(line.price) }}</p>
+                    </div>
+
+                    <div class="appointment-line__qty">
+                        <button type="button"
+                                class="catalog-icon-btn"
+                                :aria-label="`Quitar una unidad de ${line.name}`"
+                                @click="changeQuantity(line, -1)">
+                            <span class="material-symbols-rounded" aria-hidden="true">remove</span>
+                        </button>
+                        <span>{{ line.quantity }}</span>
+                        <button type="button"
+                                class="catalog-icon-btn"
+                                :aria-label="`Agregar una unidad de ${line.name}`"
+                                @click="changeQuantity(line, 1)">
+                            <span class="material-symbols-rounded" aria-hidden="true">add</span>
+                        </button>
+                    </div>
+
+                    <button type="button"
+                            class="catalog-icon-btn catalog-icon-btn--danger"
+                            :aria-label="`Quitar ${line.name}`"
+                            @click="removeService(line.serviceId)">
+                        <span class="material-symbols-rounded" aria-hidden="true">close</span>
+                    </button>
+                </li>
+            </ul>
+
+            <div class="catalog-form__field">
+                <label class="catalog-form__label" for="appointment-notes">Notas</label>
+                <textarea id="appointment-notes"
+                          v-model="form.notes"
+                          class="field-input"
+                          rows="2"
+                          maxlength="300"
+                          placeholder="Detalles del turno (opcional)"></textarea>
+            </div>
+
+            <p v-if="pickedServices.length" class="appointment-summary">
+                {{ totalMinutes }} min · termina {{ endTime }} ·
+                Base {{ currency.format(baseTotal) }} + ISV {{ currency.format(taxTotal) }} =
+                <strong>{{ currency.format(grandTotal) }}</strong>
+            </p>
+
+            <div class="catalog-form__actions">
+                <button type="button" class="pill-btn pill-btn--ghost" :disabled="isSaving" @click="emit('close')">
+                    Cancelar
+                </button>
+                <button type="submit" class="pill-btn pill-btn--primary" :disabled="isSaving">
+                    {{ isSaving ? "Guardando..." : "Agendar cita" }}
+                </button>
+            </div>
+        </form>
+    </ModalShell>
+</template>

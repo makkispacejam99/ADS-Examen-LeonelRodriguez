@@ -1,5 +1,7 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using SalonPos_Backend.Data.Models;
+using SalonPos_Backend.Logic.Domain;
 using SalonPos_Backend.Logic.DTOs;
 using SalonPos_Backend.Logic.Interfaces;
 
@@ -7,6 +9,7 @@ namespace SalonPos_Backend.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
+[Authorize]
 public class CategoriesController : ControllerBase
 {
     private readonly ICategory _categoryService;
@@ -32,6 +35,7 @@ public class CategoriesController : ControllerBase
     }
 
     [HttpPost]
+    [Authorize(Roles = UserRules.RoleAdminOrManager)]
     public async Task<ActionResult<ServiceCategoryResponseDto>> Create([FromBody] CreateServiceCategoryDto dto)
     {
         var category = new Category
@@ -46,6 +50,7 @@ public class CategoriesController : ControllerBase
     }
 
     [HttpPut("{id:int}")]
+    [Authorize(Roles = UserRules.RoleAdminOrManager)]
     public async Task<ActionResult<ServiceCategoryResponseDto>> Update(int id, [FromBody] UpdateServiceCategoryDto dto)
     {
         var category = new Category
@@ -59,6 +64,7 @@ public class CategoriesController : ControllerBase
     }
 
     [HttpDelete("{id:int}")]
+    [Authorize(Roles = UserRules.RoleAdminOrManager)]
     public async Task<IActionResult> Delete(int id)
     {
         await _categoryService.DeleteAsync(id);

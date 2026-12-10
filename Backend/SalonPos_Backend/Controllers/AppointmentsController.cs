@@ -1,5 +1,7 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using SalonPos_Backend.Data.Models;
+using SalonPos_Backend.Logic.Domain;
 using SalonPos_Backend.Logic.DTOs;
 using SalonPos_Backend.Logic.Interfaces;
 
@@ -7,6 +9,7 @@ namespace SalonPos_Backend.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
+[Authorize]
 public class AppointmentsController : ControllerBase
 {
     private readonly IAppointmentService _appointmentService;
@@ -49,6 +52,7 @@ public class AppointmentsController : ControllerBase
     }
 
     [HttpDelete("{id:int}")]
+    [Authorize(Roles = UserRules.RoleAdminOrManager)]
     public async Task<IActionResult> Delete(int id)
     {
         await _appointmentService.DeleteAsync(id);

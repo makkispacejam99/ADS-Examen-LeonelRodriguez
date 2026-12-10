@@ -94,6 +94,7 @@ public sealed class AuthService : IAuthService
                 FullName = user.FullName,
                 Email = user.Email,
                 Role = roleName,
+                StylistId = user.StylistId,
                 IsActive = user.IsActive
             }
         };

@@ -142,7 +142,8 @@ public class DbContext : Microsoft.EntityFrameworkCore.DbContext
         modelBuilder.Entity<Role>().HasData(
             new Role { Id = 1, Name = "Administrador", Description = "Acceso total al sistema y configuracion" },
             new Role { Id = 2, Name = "Recepcion", Description = "Gestion de citas, clientes y cobros POS" },
-            new Role { Id = 3, Name = "Estilista", Description = "Consulta de agenda y servicios asignados" }
+            new Role { Id = 3, Name = "Estilista", Description = "Consulta de agenda y servicios asignados" },
+            new Role { Id = 4, Name = "Gerente", Description = "Acceso alto al salon, sin gestion avanzada de usuarios" }
         );
 
         modelBuilder.Entity<User>().HasData(
@@ -151,8 +152,36 @@ public class DbContext : Microsoft.EntityFrameworkCore.DbContext
                 Id = 1,
                 FullName = "Carlos Rivera",
                 Email = "admin@salonpos.hn",
-                PasswordHash = "AQAAAAIAAYagAAAAEO7+8rX2+0W5x9vK3qL1mN8pR4tY6wZ2cV5bN7mQ9xL0kP3jH5gF8dS2aW4eR6t==",
+                PasswordHash = "31CDxzEb0/dM+++dMj2NYw==:ouyAMZKPlpBvDmme82k5pGOU21LR0to7bsdqhpW1DD4=",
                 RoleId = 1,
+                IsActive = true
+            },
+            new User
+            {
+                Id = 2,
+                FullName = "Maria Lopez",
+                Email = "recepcion@salonpos.hn",
+                PasswordHash = "turh+KAY3I+TPgZFHjBtPA==:4uclDeqhmc5AxJTS8AfCP+GPUJn4YOFMNH9rNK5BG+Y=",
+                RoleId = 2,
+                IsActive = true
+            },
+            new User
+            {
+                Id = 4,
+                FullName = "Daniela Castro",
+                Email = "gerente@salonpos.hn",
+                PasswordHash = "31CDxzEb0/dM+++dMj2NYw==:ouyAMZKPlpBvDmme82k5pGOU21LR0to7bsdqhpW1DD4=",
+                RoleId = 4,
+                IsActive = true
+            },
+            new User
+            {
+                Id = 3,
+                FullName = "Yesenia Orellana",
+                Email = "estilista@salonpos.hn",
+                PasswordHash = "5cUbE6g8jrgG+lkwAkSTrQ==:XJPxJxY2/okbesx0J//jJrpODVB0ogBgiLfEv3Ez6dg=",
+                RoleId = 3,
+                StylistId = 1,
                 IsActive = true
             }
         );

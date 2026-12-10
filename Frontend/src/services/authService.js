@@ -1,90 +1,80 @@
+import { apiRequest, setAuthToken } from "./apiClient";
+
 const SESSION_STORAGE_KEY = "salon_pos_session";
 const THEME_STORAGE_KEY = "salon_pos_theme";
 
 const ROLE_DEFINITIONS = {
     Administrador: {
         label: "Administrador",
-        sections: ["dashboard", "agenda", "pos", "catalogos"]
+        sections: ["dashboard", "agenda", "pos", "catalogos", "inventario", "gestion"],
+        canSeeRevenue: true,
+        canSeeStock: true
+    },
+    Gerente: {
+        label: "Gerente",
+        sections: ["dashboard", "agenda", "pos", "catalogos", "inventario", "gestion"],
+        canSeeRevenue: true,
+        canSeeStock: true
     },
     Recepcion: {
         label: "Recepción",
-        sections: ["agenda", "pos", "catalogos"]
+        sections: ["agenda", "pos", "catalogos"],
+        canSeeRevenue: true,
+        canSeeStock: true
     },
     Estilista: {
         label: "Estilista",
-        sections: ["agenda"]
+        sections: ["agenda", "catalogos", "horarios"],
+        canSeeRevenue: false,
+        canSeeStock: false
     }
 };
 
-const DEMO_USERS = [
-    {
-        username: "admin",
-        password: "123",
-        name: "Carlos Rivera",
-        role: "Administrador"
-    },
-    {
-        username: "recepcion",
-        password: "123",
-        name: "María López",
-        role: "Recepcion"
-    },
-    {
-        username: "estilista",
-        password: "123",
-        name: "Yesenia Orellana",
-        role: "Estilista"
-    }
-];
-
-function createToken(user) {
-    const payload = btoa(
-        JSON.stringify({
-            sub: user.username,
-            role: user.role,
-            exp: Date.now() + 8 * 60 * 60 * 1000
-        })
-    );
-    return `local.${payload}.salonpos`;
-}
-
-export function loginWithCredentials(username, password) {
-    const cleanUser = (username || "").trim().toLowerCase();
-    const cleanPass = (password || "").trim();
-
-    if (!cleanUser || !cleanPass) {
-        return {
-            ok: false,
-            message: "Por favor completá tu usuario y contraseña."
-        };
-    }
-
-    const matched = DEMO_USERS.find(
-        (item) => item.username === cleanUser && item.password === cleanPass
-    );
-
-    if (!matched) {
-        return {
-            ok: false,
-            message: "Usuario o contraseña incorrectos. Verificá tus datos e intentá de nuevo."
-        };
-    }
-
-    const session = {
-        token: createToken(matched),
+function buildSession(response) {
+    return {
+        token: response.token,
+        expiresAt: response.expiresAt,
         user: {
-            username: matched.username,
-            name: matched.name,
-            role: matched.role
+            id: response.user.id,
+            name: response.user.fullName,
+            email: response.user.email,
+            role: response.user.role,
+            stylistId: response.user.stylistId ?? null
         }
     };
+}
 
+function storeSession(session) {
     localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(session));
+    setAuthToken(session.token);
+}
 
-    return {
-        ok: true,
-        session
-    };
+export async function loginWithCredentials(email, password) {
+    const cleanEmail = (email || "").trim();
+    const cleanPass = (password || "").trim();
+
+    if (!cleanEmail || !cleanPass) {
+        return {
+            ok: false,
+            message: "Por favor completá tu correo y contraseña."
+        };
+    }
+
+    try {
+        const response = await apiRequest("/api/Auth/login", {
+            method: "POST",
+            body: { email: cleanEmail, password: cleanPass }
+        });
+
+        const session = buildSession(response);
+        storeSession(session);
+        return { ok: true, session };
+    } catch (error) {
+        return {
+            ok: false,
+            message: error.message
+        };
+    }
 }
 
 export function getStoredSession() {
@@ -95,19 +85,24 @@ export function getStoredSession() {
 
     try {
         const parsed = JSON.parse(raw);
-        if (!parsed?.token || !parsed?.user?.role || !ROLE_DEFINITIONS[parsed.user.role]) {
-            localStorage.removeItem(SESSION_STORAGE_KEY);
+        const isExpired = parsed?.expiresAt && new Date(parsed.expiresAt).getTime() <= Date.now();
+
+        if (!parsed?.token || !parsed?.user?.role || !ROLE_DEFINITIONS[parsed.user.role] || isExpired) {
+            clearStoredSession();
             return null;
         }
+
+        setAuthToken(parsed.token);
         return parsed;
     } catch {
-        localStorage.removeItem(SESSION_STORAGE_KEY);
+        clearStoredSession();
         return null;
     }
 }
 
 export function clearStoredSession() {
     localStorage.removeItem(SESSION_STORAGE_KEY);
+    setAuthToken(null);
 }
 
 export function getAllowedSections(role) {
@@ -120,6 +115,34 @@ export function getRoleLabel(role) {
 
 export function canAccessSection(role, sectionId) {
     return getAllowedSections(role).includes(sectionId);
+}
+
+export function canSeeRevenue(role) {
+    return ROLE_DEFINITIONS[role]?.canSeeRevenue ?? false;
+}
+
+export function canSeeStock(role) {
+    return ROLE_DEFINITIONS[role]?.canSeeStock ?? false;
+}
+
+export function canManageCatalogs(role) {
+    return role === "Administrador" || role === "Gerente";
+}
+
+export function canManageTeam(role) {
+    return role === "Administrador" || role === "Gerente";
+}
+
+export function canManageUsers(role) {
+    return role === "Administrador";
+}
+
+export function canManageClients(role) {
+    return role === "Administrador" || role === "Gerente" || role === "Recepcion";
+}
+
+export function canManageAgenda(role) {
+    return canManageClients(role) || role === "Estilista";
 }
 
 export function getStoredTheme() {

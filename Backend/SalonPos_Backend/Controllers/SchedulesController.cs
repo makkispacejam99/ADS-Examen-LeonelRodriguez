@@ -1,6 +1,8 @@
 ﻿using System.Globalization;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SalonPos_Backend.Data.Models;
+using SalonPos_Backend.Logic.Domain;
 using SalonPos_Backend.Logic.DTOs;
 using SalonPos_Backend.Logic.Exceptions;
 using SalonPos_Backend.Logic.Interfaces;
@@ -9,6 +11,7 @@ namespace SalonPos_Backend.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
+[Authorize]
 public class SchedulesController : ControllerBase
 {
     private readonly IScheduleService _scheduleService;
@@ -33,6 +36,7 @@ public class SchedulesController : ControllerBase
     }
 
     [HttpPost]
+    [Authorize(Roles = UserRules.RoleAdminOrManager)]
     public async Task<ActionResult<ScheduleResponseDto>> Create([FromBody] CreateScheduleDto dto)
     {
         var schedule = MapToEntity(dto);
@@ -42,6 +46,7 @@ public class SchedulesController : ControllerBase
     }
 
     [HttpPut("{id:int}")]
+    [Authorize(Roles = UserRules.RoleAdminOrManager)]
     public async Task<ActionResult<ScheduleResponseDto>> Update(int id, [FromBody] UpdateScheduleDto dto)
     {
         var schedule = MapToEntity(dto);
@@ -50,6 +55,7 @@ public class SchedulesController : ControllerBase
     }
 
     [HttpDelete("{id:int}")]
+    [Authorize(Roles = UserRules.RoleAdminOrManager)]
     public async Task<IActionResult> Delete(int id)
     {
         await _scheduleService.DeleteAsync(id);

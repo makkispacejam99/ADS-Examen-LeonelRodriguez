@@ -1,4 +1,6 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using SalonPos_Backend.Logic.Domain;
 using SalonPos_Backend.Logic.Dtos;
 using SalonPos_Backend.Logic.Interfaces;
 
@@ -6,6 +8,7 @@ namespace SalonPos_Backend.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
+[Authorize(Roles = UserRules.RoleFrontDesk)]
 public class StockController : ControllerBase
 {
     private readonly IStockService _inventoryService;

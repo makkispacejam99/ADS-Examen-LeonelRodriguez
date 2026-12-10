@@ -29,7 +29,7 @@ function formatTime(value) {
 
                 <div class="agenda-info">
                     <strong>{{ row.title }}</strong>
-                    <span>{{ row.stylist }}</span>
+                    <span>{{ row.subtitle }}</span>
                 </div>
 
                 <span :class="['agenda-status', `agenda-status--${row.tone}`]">
@@ -39,7 +39,7 @@ function formatTime(value) {
         </ul>
 
         <p v-else class="agenda-empty">
-            No hay turnos que coincidan con tu búsqueda.
+            No hay turnos para hoy.
         </p>
     </article>
 </template>

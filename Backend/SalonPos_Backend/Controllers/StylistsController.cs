@@ -1,5 +1,7 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using SalonPos_Backend.Data.Models;
+using SalonPos_Backend.Logic.Domain;
 using SalonPos_Backend.Logic.DTOs;
 using SalonPos_Backend.Logic.Interfaces;
 
@@ -7,6 +9,7 @@ namespace SalonPos_Backend.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
+[Authorize]
 public class StylistsController : ControllerBase
 {
     private readonly IStylistService _stylistService;
@@ -31,6 +34,7 @@ public class StylistsController : ControllerBase
     }
 
     [HttpPost]
+    [Authorize(Roles = UserRules.RoleAdminOrManager)]
     public async Task<ActionResult<StylistResponseDto>> Create([FromBody] CreateStylistDto dto)
     {
         var stylist = new Stylist
@@ -45,6 +49,7 @@ public class StylistsController : ControllerBase
     }
 
     [HttpPut("{id:int}")]
+    [Authorize(Roles = UserRules.RoleAdminOrManager)]
     public async Task<ActionResult<StylistResponseDto>> Update(int id, [FromBody] UpdateStylistDto dto)
     {
         var stylist = new Stylist
@@ -59,6 +64,7 @@ public class StylistsController : ControllerBase
     }
 
     [HttpDelete("{id:int}")]
+    [Authorize(Roles = UserRules.RoleAdminOrManager)]
     public async Task<IActionResult> Delete(int id)
     {
         await _stylistService.DeleteAsync(id);

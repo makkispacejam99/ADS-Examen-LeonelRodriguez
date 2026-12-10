@@ -1,11 +1,15 @@
 <script setup>
-import { computed, ref } from "vue";
-import { AGENDA_PREVIEW, LOW_STOCK_ITEMS, QUICK_METRICS, SECTION_META } from "../data/dashboard";
+import { computed, onMounted, ref } from "vue";
+import { SECTION_META } from "../data/dashboard";
+import { canSeeRevenue, canSeeStock } from "../services/authService";
+import { loadDashboardData } from "../services/dashboardService";
+import AgendaSearch from "./dashboard/AgendaSearch.vue";
 import DashboardActivity from "./dashboard/DashboardActivity.vue";
 import DashboardMetrics from "./dashboard/DashboardMetrics.vue";
 import DashboardOverview from "./dashboard/DashboardOverview.vue";
 import DashboardShortcuts from "./dashboard/DashboardShortcuts.vue";
 import StockAlertModal from "./dashboard/StockAlertModal.vue";
+import TabLoader from "./ui/TabLoader.vue";
 
 const props = defineProps({
     user: {
@@ -24,24 +28,155 @@ const props = defineProps({
 
 const emit = defineEmits(["select-section"]);
 
+const currencyFormatter = new Intl.NumberFormat("es-HN", {
+    style: "currency",
+    currency: "HNL",
+    maximumFractionDigits: 0
+});
+
+const MIN_LOADER_MS = 700;
 const searchTerm = ref("");
 const showStockAlert = ref(false);
+const isLoading = ref(true);
+const loadError = ref("");
+const data = ref(createEmptyData());
 
 const currentMeta = computed(
     () => SECTION_META[props.activeSection] || SECTION_META.dashboard
 );
 
+const loadingLabel = computed(() => currentMeta.value.loading || "Preparando tu espacio...");
+
 const filteredAgenda = computed(() => {
     const term = searchTerm.value.trim().toLowerCase();
     if (!term) {
-        return AGENDA_PREVIEW;
+        return data.value.rows;
     }
-    return AGENDA_PREVIEW.filter((row) =>
-        [row.time, row.title, row.stylist, row.status].some((value) =>
-            value.toLowerCase().includes(term)
+    return data.value.rows.filter((row) =>
+        [row.time, row.title, row.subtitle, row.status].some((value) =>
+            (value || "").toLowerCase().includes(term)
         )
     );
 });
+
+const metrics = computed(() => {
+    const stats = data.value.stats;
+    const role = props.user.role;
+
+    if (role === "Estilista") {
+        return [
+            {
+                id: "citas",
+                label: "Citas de hoy",
+                value: String(stats.appointmentsCount),
+                detail: `${stats.completedCount} completadas`,
+                icon: "calendar_month",
+                tone: "gold"
+            },
+            {
+                id: "proxima",
+                label: "Próxima cita",
+                value: stats.nextAppointment ? stats.nextAppointment.time : "Sin turnos",
+                detail: stats.nextAppointment ? stats.nextAppointment.title : "No hay citas pendientes",
+                icon: "schedule",
+                tone: "sand"
+            },
+            {
+                id: "listas",
+                label: "Completadas",
+                value: String(stats.completedCount),
+                detail: "del día de hoy",
+                icon: "task_alt",
+                tone: "clay"
+            }
+        ];
+    }
+
+    const list = [];
+
+    if (role === "Administrador") {
+        list.push({
+            id: "servicio",
+            label: "Servicio más pedido",
+            value: stats.topService ? stats.topService.name : "Sin datos",
+            detail: stats.topService
+                ? `${stats.topService.count} ${stats.topService.count === 1 ? "servicio" : "servicios"}`
+                : "Sin citas hoy",
+            icon: "auto_awesome",
+            tone: "gold"
+        });
+    } else {
+        list.push({
+            id: "citas",
+            label: "Citas de hoy",
+            value: String(stats.appointmentsCount),
+            detail: `${stats.inProgressCount} en atención`,
+            icon: "calendar_month",
+            tone: "gold"
+        });
+    }
+
+    if (canSeeRevenue(role)) {
+        list.push({
+            id: "ingresos",
+            label: "Cobrado hoy",
+            value: currencyFormatter.format(stats.revenue),
+            detail: `${stats.salesCount} ventas registradas`,
+            icon: "payments",
+            tone: "sand"
+        });
+    }
+
+    if (canSeeStock(role)) {
+        list.push({
+            id: "stock",
+            label: "Stock bajo",
+            value: `${stats.lowStockCount} insumos`,
+            detail: stats.lowStockCount ? "Revisá el inventario" : "Todo en orden",
+            icon: "inventory_2",
+            tone: "clay",
+            action: stats.lowStockCount ? "Ver insumos" : undefined
+        });
+    }
+
+    return list;
+});
+
+function createEmptyData() {
+    return {
+        rows: [],
+        lowStockItems: [],
+        stats: {
+            appointmentsCount: 0,
+            inProgressCount: 0,
+            completedCount: 0,
+            revenue: 0,
+            salesCount: 0,
+            lowStockCount: 0,
+            nextAppointment: null,
+            topService: null
+        }
+    };
+}
+
+async function loadData() {
+    isLoading.value = true;
+    loadError.value = "";
+    const startedAt = Date.now();
+
+    try {
+        data.value = await loadDashboardData(props.user);
+    } catch (error) {
+        data.value = createEmptyData();
+        loadError.value = error.message;
+    } finally {
+        const remaining = MIN_LOADER_MS - (Date.now() - startedAt);
+        if (remaining > 0) {
+            await new Promise((resolve) => window.setTimeout(resolve, remaining));
+        }
+        isLoading.value = false;
+    }
+}
 
 function openModule(sectionId) {
     emit("select-section", sectionId);
@@ -51,6 +186,8 @@ function handleRestockConfirm() {
     showStockAlert.value = false;
     openModule("catalogos");
 }
+
+onMounted(loadData);
 </script>
 
 <template>
@@ -62,38 +199,36 @@ function handleRestockConfirm() {
                 <p class="dash-subtitle">{{ currentMeta.subtitle }}</p>
             </div>
 
-            <label class="search-box">
-                <span class="material-symbols-rounded" aria-hidden="true">search</span>
-                <input v-model="searchTerm"
-                       type="text"
-                       class="search-box__input"
-                       placeholder="Buscar turno o servicio..."
-                       aria-label="Buscar turno o servicio" />
-                <button v-if="searchTerm"
-                        type="button"
-                        class="search-box__clear"
-                        aria-label="Limpiar búsqueda"
-                        title="Limpiar"
-                        @click="searchTerm = ''">
-                    <span class="material-symbols-rounded" aria-hidden="true">close</span>
-                </button>
-            </label>
+            <AgendaSearch v-model="searchTerm" />
         </header>
 
-        <div class="dash-top-grid">
-            <DashboardOverview :user="props.user" :meta="currentMeta" />
-            <DashboardMetrics :metrics="QUICK_METRICS" @open-stock="showStockAlert = true" />
+        <TabLoader v-if="isLoading" :label="loadingLabel" />
+
+        <div v-else-if="loadError" class="dash-state dash-state--error" role="alert">
+            <p>{{ loadError }}</p>
+            <button type="button" class="pill-btn pill-btn--primary" @click="loadData">
+                Reintentar
+            </button>
         </div>
 
-        <div class="dash-bottom-grid">
-            <DashboardActivity :rows="filteredAgenda" />
+        <template v-else>
+            <div class="dash-top-grid">
+                <DashboardOverview :user="props.user"
+                                   :meta="currentMeta"
+                                   :stats="data.stats" />
+                <DashboardMetrics :metrics="metrics" @open-stock="showStockAlert = true" />
+            </div>
 
-            <DashboardShortcuts :allowed-sections="props.allowedSections"
-                                @select-section="openModule" />
-        </div>
+            <div class="dash-bottom-grid">
+                <DashboardActivity :rows="filteredAgenda" />
+
+                <DashboardShortcuts :allowed-sections="props.allowedSections"
+                                    @select-section="openModule" />
+            </div>
+        </template>
 
         <StockAlertModal v-if="showStockAlert"
-                         :items="LOW_STOCK_ITEMS"
+                         :items="data.lowStockItems"
                          @close="showStockAlert = false"
                          @confirm="handleRestockConfirm" />
     </section>
@@ -141,60 +276,24 @@ function handleRestockConfirm() {
         font-size: 0.85rem;
     }
 
-    .search-box {
-        display: inline-flex;
-        align-items: center;
-        gap: 0.45rem;
-        width: clamp(200px, 23vw, 290px);
-        max-width: 100%;
-        padding: 0.42rem 0.6rem 0.42rem 0.9rem;
+    .dash-state {
+        padding: 2.5rem 1.25rem;
         border: 1px solid var(--glass-border);
-        border-radius: var(--radius-pill);
-        background-color: var(--glass-bg);
-        box-shadow: var(--card-shadow);
+        border-radius: var(--radius-card);
+        background-color: var(--surface-card);
         color: var(--text-secondary);
-        backdrop-filter: blur(14px) saturate(140%);
-        -webkit-backdrop-filter: blur(14px) saturate(140%);
+        font-size: 0.92rem;
+        text-align: center;
     }
 
-    .search-box__input {
-        flex: 1;
-        min-width: 0;
-        border: none;
-        background: transparent;
-        color: var(--text-primary);
-        font-family: var(--font-sans);
-        font-size: 0.86rem;
-        outline: none;
-    }
-
-    .search-box__input::placeholder {
-        color: var(--text-secondary);
-    }
-
-    .search-box__clear {
-        display: inline-flex;
+    .dash-state--error {
+        display: flex;
+        flex-direction: column;
         align-items: center;
-        justify-content: center;
-        width: 26px;
-        height: 26px;
-        flex-shrink: 0;
-        padding: 0;
-        border: none;
-        border-radius: var(--radius-pill);
-        background-color: var(--bg-elevated);
-        color: var(--text-primary);
-        cursor: pointer;
-        transition: background-color 0.16s ease, color 0.16s ease;
-    }
-
-    .search-box__clear:hover {
-        background-color: var(--accent-primary);
-        color: var(--on-accent);
-    }
-
-    .search-box__clear .material-symbols-rounded {
-        font-size: 16px;
+        gap: 0.9rem;
+        border-color: color-mix(in srgb, var(--danger-text) 25%, transparent);
+        background-color: var(--danger-bg);
+        color: var(--danger-text);
     }
 
     .dash-top-grid {
@@ -220,10 +319,6 @@ function handleRestockConfirm() {
     @media (max-width: 640px) {
         .dash-topbar {
             align-items: flex-start;
-        }
-
-        .search-box {
-            width: 100%;
         }
 
         .dash-layout {

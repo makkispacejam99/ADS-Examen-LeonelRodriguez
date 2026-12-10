@@ -32,7 +32,7 @@ const emit = defineEmits(["select-section"]);
                     class="pill-btn shortcut-btn shortcut-btn--ghost"
                     @click="emit('select-section', 'pos')">
                 <span class="material-symbols-rounded" aria-hidden="true">point_of_sale</span>
-                <span>Abrir Cobro POS</span>
+                <span>Abrir Caja</span>
             </button>
         </div>
     </article>

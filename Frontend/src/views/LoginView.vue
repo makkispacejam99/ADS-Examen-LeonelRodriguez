@@ -6,18 +6,26 @@ const props = defineProps({
     theme: {
         type: String,
         required: true
+    },
+    notice: {
+        type: String,
+        default: ""
     }
 });
 
 const emit = defineEmits(["authenticated", "toggle-theme"]);
 
-const username = ref("");
+const email = ref("");
 const password = ref("");
 const errorMessage = ref("");
+const isSubmitting = ref(false);
 
-function handleSubmit() {
+async function handleSubmit() {
     errorMessage.value = "";
-    const result = loginWithCredentials(username.value, password.value);
+    isSubmitting.value = true;
+
+    const result = await loginWithCredentials(email.value, password.value);
+    isSubmitting.value = false;
 
     if (!result.ok) {
         errorMessage.value = result.message;
@@ -47,16 +55,19 @@ function handleSubmit() {
                 <p class="login-subtitle">
                     Ingresá con tu cuenta para acceder a las herramientas de tu rol.
                 </p>
+                <p v-if="props.notice" class="login-notice" role="status">
+                    {{ props.notice }}
+                </p>
             </div>
 
             <form class="login-form" novalidate @submit.prevent="handleSubmit">
                 <div class="field-group">
-                    <label for="login-username">Usuario</label>
-                    <input id="login-username"
-                           v-model="username"
-                           type="text"
+                    <label for="login-email">Correo electrónico</label>
+                    <input id="login-email"
+                           v-model="email"
+                           type="email"
                            class="field-input"
-                           placeholder="Ej. admin, recepcion o estilista"
+                           placeholder="nombre@salonpos.hn"
                            autocomplete="username"
                            autocapitalize="none"
                            spellcheck="false" />
@@ -76,8 +87,10 @@ function handleSubmit() {
                     {{ errorMessage }}
                 </p>
 
-                <button type="submit" class="pill-btn pill-btn--primary login-submit">
-                    Iniciar sesión
+                <button type="submit"
+                        class="pill-btn pill-btn--primary login-submit"
+                        :disabled="isSubmitting">
+                    {{ isSubmitting ? "Ingresando..." : "Iniciar sesión" }}
                 </button>
             </form>
         </section>
@@ -148,6 +161,16 @@ function handleSubmit() {
         color: var(--text-secondary);
         font-size: 0.92rem;
         line-height: 1.55;
+    }
+
+    .login-notice {
+        margin-top: 0.6rem;
+        padding: 0.55rem 0.8rem;
+        border-radius: var(--radius-control);
+        background-color: var(--bg-elevated);
+        color: var(--text-secondary);
+        font-size: 0.84rem;
+        line-height: 1.4;
     }
 
     .login-form {

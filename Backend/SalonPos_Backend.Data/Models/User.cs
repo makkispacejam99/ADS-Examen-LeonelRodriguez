@@ -11,5 +11,8 @@ public class User
     public int RoleId { get; set; }
     public Role? Role { get; set; }
 
+    public int? StylistId { get; set; }
+    public Stylist? Stylist { get; set; }
+
     public ICollection<Appointment> Appointments { get; set; } = new List<Appointment>();
 }

@@ -5,12 +5,17 @@ namespace SalonPos_Backend.Logic.Domain;
 public sealed class UserRules
 {
     public const string RoleAdmin = "Administrador";
+    public const string RoleManager = "Gerente";
     public const string RoleReception = "Recepcion";
     public const string RoleStylist = "Estilista";
+
+    public const string RoleAdminOrManager = RoleAdmin + "," + RoleManager;
+    public const string RoleFrontDesk = RoleAdmin + "," + RoleManager + "," + RoleReception;
 
     private static readonly Dictionary<string, string> AllowedRoles = new(StringComparer.OrdinalIgnoreCase)
     {
         [RoleAdmin] = RoleAdmin,
+        [RoleManager] = RoleManager,
         [RoleReception] = RoleReception,
         ["Recepcionista"] = RoleReception,
         ["Recepcionista/Cajero"] = RoleReception,
@@ -27,7 +32,7 @@ public sealed class UserRules
         var trimmed = role.Trim();
         if (!AllowedRoles.TryGetValue(trimmed, out var canonicalRole))
         {
-            throw new DomainRuleException("El rol especificado no es valido. Use Administrador, Recepcion o Estilista.");
+            throw new DomainRuleException("El rol especificado no es valido. Use Administrador, Gerente, Recepcion o Estilista.");
         }
 
         return canonicalRole;

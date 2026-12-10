@@ -1,8 +1,14 @@
 <script setup>
 import { computed, onMounted, onUnmounted, ref } from "vue";
+import AgendaWorkspace from "./components/agenda/AgendaWorkspace.vue";
 import AppNavbar from "./components/AppNavbar.vue";
+import CatalogWorkspace from "./components/CatalogWorkspace.vue";
 import DashboardWorkspace from "./components/DashboardWorkspace.vue";
+import ManagementWorkspace from "./components/ManagementWorkspace.vue";
+import MyScheduleWorkspace from "./components/MyScheduleWorkspace.vue";
 import LoginView from "./views/LoginView.vue";
+import TabLoader from "./components/ui/TabLoader.vue";
+import { setUnauthorizedHandler } from "./services/apiClient";
 import {
     canAccessSection,
     clearStoredSession,
@@ -14,7 +20,9 @@ import {
 
 const session = ref(getStoredSession());
 const theme = ref(getStoredTheme());
+const isBooting = ref(Boolean(session.value));
 const accessWarning = ref("");
+const loginNotice = ref("");
 
 const activeSection = ref(
     session.value
@@ -46,6 +54,7 @@ function pickDefaultSection(sections) {
 function handleAuthenticated(newSession) {
     session.value = newSession;
     accessWarning.value = "";
+    loginNotice.value = "";
     activeSection.value = pickDefaultSection(getAllowedSections(newSession.user.role));
 }
 
@@ -64,6 +73,11 @@ function handleLogout() {
     clearStoredSession();
     session.value = null;
     accessWarning.value = "";
+}
+
+function handleUnauthorized() {
+    handleLogout();
+    loginNotice.value = "Tu sesión expiró. Volvé a iniciar sesión.";
 }
 
 function handleToggleTheme() {
@@ -88,7 +102,14 @@ function stepPointerAura() {
 }
 
 onMounted(() => {
+    setUnauthorizedHandler(handleUnauthorized);
     setStoredTheme(theme.value);
+
+    if (isBooting.value) {
+        window.setTimeout(() => {
+            isBooting.value = false;
+        }, 700);
+    }
 
     if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
         window.addEventListener("pointermove", handlePointerMove, { passive: true });
@@ -105,8 +126,13 @@ onUnmounted(() => {
 </script>
 
 <template>
-    <LoginView v-if="!session"
+    <div v-if="isBooting" class="boot-screen">
+        <TabLoader label="Preparando tu espacio..." />
+    </div>
+
+    <LoginView v-else-if="!session"
                :theme="theme"
+               :notice="loginNotice"
                @authenticated="handleAuthenticated"
                @toggle-theme="handleToggleTheme" />
 
@@ -124,15 +150,43 @@ onUnmounted(() => {
                 {{ accessWarning }}
             </p>
 
-            <DashboardWorkspace :user="session.user"
-                                :active-section="activeSection"
-                                :allowed-sections="allowedSections"
-                                @select-section="handleSelectSection" />
+            <Transition name="tab-switch" mode="out-in">
+                <AgendaWorkspace v-if="activeSection === 'agenda'"
+                                 key="agenda"
+                                 :user="session.user" />
+                <CatalogWorkspace v-else-if="activeSection === 'catalogos'"
+                                  key="catalogos"
+                                  :user="session.user" />
+                <ManagementWorkspace v-else-if="activeSection === 'gestion'"
+                                     key="gestion"
+                                     :user="session.user" />
+                <MyScheduleWorkspace v-else-if="activeSection === 'horarios'"
+                                     key="horarios"
+                                     :user="session.user" />
+                <DashboardWorkspace v-else
+                                    :key="activeSection"
+                                    :user="session.user"
+                                    :active-section="activeSection"
+                                    :allowed-sections="allowedSections"
+                                    @select-section="handleSelectSection" />
+            </Transition>
         </main>
     </div>
 </template>
 
 <style scoped>
+    .boot-screen {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 100dvh;
+        padding: 1.5rem;
+    }
+
+    .boot-screen :deep(.tab-loader) {
+        width: min(520px, 100%);
+    }
+
     .app-shell {
         width: 100%;
         max-width: 1440px;
@@ -145,6 +199,23 @@ onUnmounted(() => {
         display: flex;
         flex-direction: column;
         gap: 1rem;
+    }
+
+    .tab-switch-enter-active,
+    .tab-switch-leave-active {
+        transition: opacity 0.24s ease, transform 0.3s cubic-bezier(0.22, 0.61, 0.36, 1), filter 0.24s ease;
+    }
+
+    .tab-switch-enter-from {
+        opacity: 0;
+        transform: translateY(10px) scale(0.995);
+        filter: blur(5px);
+    }
+
+    .tab-switch-leave-to {
+        opacity: 0;
+        transform: translateY(-6px) scale(0.995);
+        filter: blur(3px);
     }
 
     .warning-pill {
@@ -165,6 +236,19 @@ onUnmounted(() => {
     @media (max-width: 768px) {
         .app-shell {
             padding: 1rem 1rem 6.5rem;
+        }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .tab-switch-enter-active,
+        .tab-switch-leave-active {
+            transition: none;
+        }
+
+        .tab-switch-enter-from,
+        .tab-switch-leave-to {
+            transform: none;
+            filter: none;
         }
     }
 </style>
