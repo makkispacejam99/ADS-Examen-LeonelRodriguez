@@ -83,6 +83,49 @@ public class StockService : IStockService
         };
     }
 
+    public async Task<SupplierResponseDto> UpdateSupplierAsync(int supplierId, UpdateSupplierRequestDto request)
+    {
+        InventoryRules.ValidateSupplierData(request.Name, request.Email);
+
+        var supplier = await _dbContext.Suppliers
+            .Include(s => s.Products)
+            .FirstOrDefaultAsync(s => s.Id == supplierId);
+
+        if (supplier is null)
+        {
+            throw new EntityNotFoundException($"No se encontro el proveedor con el id {supplierId}.");
+        }
+
+        var normalizedName = request.Name.Trim();
+        var duplicate = await _dbContext.Suppliers
+            .AnyAsync(s => s.Id != supplierId && s.Name.ToLower() == normalizedName.ToLower());
+
+        if (duplicate)
+        {
+            throw new DomainRuleException($"Ya existe un proveedor registrado con el nombre '{normalizedName}'.");
+        }
+
+        supplier.Name = normalizedName;
+        supplier.ContactName = string.IsNullOrWhiteSpace(request.ContactName) ? null : request.ContactName.Trim();
+        supplier.Phone = string.IsNullOrWhiteSpace(request.Phone) ? null : request.Phone.Trim();
+        supplier.Email = string.IsNullOrWhiteSpace(request.Email) ? null : request.Email.Trim();
+        supplier.IsActive = request.IsActive;
+
+        await _dbContext.SaveChangesAsync();
+
+        return new SupplierResponseDto
+        {
+            Id = supplier.Id,
+            Name = supplier.Name,
+            ContactName = supplier.ContactName,
+            Phone = supplier.Phone,
+            Email = supplier.Email,
+            IsActive = supplier.IsActive,
+            CreatedAt = supplier.CreatedAt,
+            ProductsCount = supplier.Products.Count
+        };
+    }
+
     public async Task<List<ProductResponseDto>> GetProductsAsync(string? category = null, bool? onlyActive = null)
     {
         var query = _dbContext.Products
@@ -165,7 +208,67 @@ public class StockService : IStockService
             SupplierId = supplier.Id
         };
 
+        product.Supplier = supplier;
+
         _dbContext.Products.Add(product);
+        await _dbContext.SaveChangesAsync();
+
+        return MapToProductResponse(product);
+    }
+
+    public async Task<ProductResponseDto> UpdateProductAsync(int productId, UpdateProductRequestDto request)
+    {
+        InventoryRules.ValidateProductData(
+            request.Name,
+            request.Category,
+            request.CurrentStock,
+            request.MinimumStock,
+            request.UnitCost,
+            request.SalePrice);
+
+        var product = await _dbContext.Products
+            .Include(p => p.Supplier)
+            .FirstOrDefaultAsync(p => p.Id == productId);
+
+        if (product is null)
+        {
+            throw new EntityNotFoundException($"No se encontro el producto con el id {productId}.");
+        }
+
+        var supplier = await _dbContext.Suppliers
+            .AsNoTracking()
+            .FirstOrDefaultAsync(s => s.Id == request.SupplierId);
+
+        if (supplier is null)
+        {
+            throw new EntityNotFoundException($"No se encontro el proveedor con el id {request.SupplierId}.");
+        }
+
+        if (!supplier.IsActive)
+        {
+            throw new DomainRuleException("No se puede asignar un producto a un proveedor inactivo.");
+        }
+
+        var normalizedName = request.Name.Trim();
+        var duplicate = await _dbContext.Products
+            .AnyAsync(p => p.Id != productId && p.Name.ToLower() == normalizedName.ToLower());
+
+        if (duplicate)
+        {
+            throw new DomainRuleException($"Ya existe un producto registrado con el nombre '{normalizedName}'.");
+        }
+
+        product.Name = normalizedName;
+        product.Category = InventoryRules.NormalizeAndValidateCategory(request.Category);
+        product.CurrentStock = request.CurrentStock;
+        product.MinimumStock = request.MinimumStock;
+        product.UnitCost = Math.Round(request.UnitCost, 2, MidpointRounding.AwayFromZero);
+        product.SalePrice = Math.Round(request.SalePrice, 2, MidpointRounding.AwayFromZero);
+        product.IsActive = request.IsActive;
+        product.SupplierId = supplier.Id;
+        product.Supplier = supplier;
+        product.UpdatedAt = DateTime.Now;
+
         await _dbContext.SaveChangesAsync();
 
         return MapToProductResponse(product);

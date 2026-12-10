@@ -5,7 +5,6 @@ import DateField from "../ui/DateField.vue";
 import DashboardMetrics from "../dashboard/DashboardMetrics.vue";
 import ReportCharts from "./ReportCharts.vue";
 import SelectField from "../ui/SelectField.vue";
-import { downloadReportExcel } from "../../services/reportExcel";
 import {
     currencyFormatter,
     currentMonthRange,
@@ -142,6 +141,7 @@ async function downloadExcel() {
     actionError.value = "";
 
     try {
+        const { downloadReportExcel } = await import("../../services/reportExcel");
         await downloadReportExcel(report.value, periodLabel.value, stylistName.value);
     } catch {
         actionError.value = "No se pudo generar el archivo Excel. Intentá de nuevo.";

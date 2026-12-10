@@ -39,12 +39,29 @@
     --metric-sand-border: color-mix(in srgb, var(--tone-sand) 68%, transparent);
     --metric-clay-bg: color-mix(in srgb, var(--tone-clay) 20%, var(--surface-card));
     --metric-clay-border: color-mix(in srgb, var(--tone-clay) 38%, transparent);
-    --status-progress-bg: var(--palette-gold);
-    --status-progress-text: var(--palette-ink);
-    --status-ready-bg: var(--palette-sand);
-    --status-ready-text: var(--palette-ink);
-    --status-done-bg: color-mix(in srgb, var(--palette-taupe) 52%, var(--palette-sand));
-    --status-done-text: var(--palette-ink);
+    --status-progress-bg: #eed9a8;
+    --status-progress-text: #6d551e;
+    --status-progress-border: #d3ae6e;
+    --status-ready-bg: #dfe5c4;
+    --status-ready-text: #4f5a28;
+    --status-ready-border: #a9b57f;
+    --status-done-bg: #8a7660;
+    --status-done-text: #fff8ee;
+    --status-done-border: #776552;
+    --status-cancel-bg: #2b2622;
+    --status-cancel-text: #f3eee4;
+    --status-cancel-border: #2b2622;
+    --status-cancel-soft-bg: color-mix(in srgb, #2b2622 4%, var(--palette-cream));
+    --status-neutral-bg: #ece5d8;
+    --status-neutral-text: #5c554b;
+    --status-neutral-border: #c9bdaa;
+    --status-alert-bg: #f3b7a7;
+    --status-alert-text: #7a2115;
+    --status-alert-border: #d67f6d;
+    --icon-circle-bg: var(--palette-gold);
+    --icon-circle-text: var(--palette-ink);
+    --icon-circle-soft-bg: var(--palette-cream);
+    --icon-circle-soft-text: var(--palette-ink);
     --aura-core: color-mix(in srgb, var(--palette-gold) 30%, transparent);
     --aura-warm: color-mix(in srgb, var(--palette-taupe) 32%, transparent);
     --aura-cream: color-mix(in srgb, var(--palette-cream) 48%, transparent);
@@ -94,12 +111,29 @@
     --metric-sand-border: var(--metric-gold-border);
     --metric-clay-bg: var(--metric-gold-bg);
     --metric-clay-border: var(--metric-gold-border);
-    --status-progress-bg: var(--palette-gold);
-    --status-progress-text: var(--palette-ink);
-    --status-ready-bg: color-mix(in srgb, var(--palette-sand) 88%, var(--palette-cream));
-    --status-ready-text: var(--palette-ink);
-    --status-done-bg: color-mix(in srgb, var(--palette-taupe) 66%, var(--palette-sand));
-    --status-done-text: var(--palette-ink);
+    --status-progress-bg: #6a5626;
+    --status-progress-text: #f3dfae;
+    --status-progress-border: #a8843c;
+    --status-ready-bg: #46522c;
+    --status-ready-text: #e2eac2;
+    --status-ready-border: #7e8f52;
+    --status-done-bg: #6e5c48;
+    --status-done-text: #f7ecdc;
+    --status-done-border: #978065;
+    --status-cancel-bg: #e8e2d6;
+    --status-cancel-text: #2b2622;
+    --status-cancel-border: #e8e2d6;
+    --status-cancel-soft-bg: color-mix(in srgb, var(--palette-cream) 8%, var(--palette-cocoa));
+    --status-neutral-bg: #4a4238;
+    --status-neutral-text: #e8dfd2;
+    --status-neutral-border: #776a5a;
+    --status-alert-bg: #7d3d33;
+    --status-alert-text: #fad7d1;
+    --status-alert-border: #cf8572;
+    --icon-circle-bg: var(--palette-gold);
+    --icon-circle-text: var(--palette-ink);
+    --icon-circle-soft-bg: var(--palette-cream);
+    --icon-circle-soft-text: var(--palette-ink);
     --aura-core: color-mix(in srgb, var(--palette-gold) 32%, transparent);
     --aura-warm: color-mix(in srgb, var(--palette-taupe) 24%, transparent);
     --aura-cream: color-mix(in srgb, var(--palette-cream) 10%, transparent);
@@ -232,7 +266,7 @@ button {
 }
 
 .pill-btn {
-    border: 1px solid var(--border-subtle);
+    border: 1px solid transparent;
     border-radius: var(--radius-pill);
     padding: 0.55rem 1.1rem;
     background-color: var(--bg-elevated);
@@ -273,6 +307,7 @@ button {
 
 .pill-btn--ghost {
     background-color: transparent;
+    border-color: var(--border-subtle);
     color: var(--text-primary);
 }
 

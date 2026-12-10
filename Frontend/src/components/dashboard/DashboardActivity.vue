@@ -24,7 +24,7 @@ function formatTime(value) {
         </header>
 
         <ul v-if="props.rows.length" class="agenda-list">
-            <li v-for="row in props.rows" :key="row.id" class="agenda-row">
+            <li v-for="row in props.rows" :key="row.id" class="agenda-row" :class="{ 'agenda-row--cancelada': row.status === 'Cancelada' }">
                 <span class="agenda-time">{{ formatTime(row.time) }}</span>
 
                 <div class="agenda-info">
@@ -97,7 +97,7 @@ function formatTime(value) {
         align-items: center;
         gap: 0.75rem;
         padding: 0.45rem 0.75rem;
-        border: 1px solid var(--border-subtle);
+        border: none;
         border-radius: var(--radius-control);
         background-color: color-mix(in srgb, var(--bg-elevated) 42%, transparent);
     }
@@ -140,23 +140,42 @@ function formatTime(value) {
     .agenda-status {
         flex-shrink: 0;
         padding: 0.26rem 0.65rem;
+        border: none;
         border-radius: var(--radius-pill);
-        color: var(--tone-ink);
         font-size: 0.74rem;
         font-weight: 700;
         white-space: nowrap;
     }
 
-    .agenda-status--gold {
-        background-color: var(--tone-gold);
+    .agenda-status--progress {
+        background-color: var(--status-progress-bg);
+        color: var(--status-progress-text);
     }
 
+    .agenda-status--ready,
     .agenda-status--sand {
-        background-color: var(--tone-sand);
+        background-color: var(--status-ready-bg);
+        color: var(--status-ready-text);
     }
 
+    .agenda-status--done {
+        background-color: var(--status-done-bg);
+        color: var(--status-done-text);
+    }
+
+    .agenda-status--cancel {
+        background-color: var(--status-cancel-bg);
+        color: var(--status-cancel-text);
+    }
+
+    .agenda-status--neutral,
     .agenda-status--clay {
-        background-color: var(--tone-clay);
+        background-color: var(--status-neutral-bg);
+        color: var(--status-neutral-text);
+    }
+
+    .agenda-row--cancelada {
+        background-color: var(--status-cancel-soft-bg);
     }
 
     .agenda-empty {

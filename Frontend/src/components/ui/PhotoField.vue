@@ -159,8 +159,8 @@ function resizeToSquare(file) {
         overflow: hidden;
         border: 1px solid var(--glass-border);
         border-radius: var(--radius-pill);
-        background: var(--kpi-accent-bg);
-        color: var(--kpi-accent-text);
+        background: var(--icon-circle-bg);
+        color: var(--icon-circle-text);
     }
 
     .photo-field__preview img {

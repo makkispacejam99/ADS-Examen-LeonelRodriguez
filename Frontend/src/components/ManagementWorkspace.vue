@@ -1,6 +1,7 @@
 <script setup>
 import { computed, ref } from "vue";
 import { canManageTeam, canManageUsers } from "../services/authService";
+import SubTabs from "./ui/SubTabs.vue";
 import CancelledAppointmentsPanel from "./gestion/CancelledAppointmentsPanel.vue";
 import ReportsPanel from "./gestion/ReportsPanel.vue";
 import SchedulesPanel from "./catalog/SchedulesPanel.vue";
@@ -38,17 +39,7 @@ const activeTab = ref(visibleTabs.value.find((tab) => tab.id === "reportes")?.id
                 <p class="catalog-workspace__subtitle">Reportes, horarios, estilistas y cuentas del salón.</p>
             </div>
 
-            <nav class="catalog-workspace__tabs" aria-label="Herramientas de gestión">
-                <button v-for="tab in visibleTabs"
-                        :key="tab.id"
-                        type="button"
-                        class="catalog-tab"
-                        :class="{ 'catalog-tab--active': activeTab === tab.id }"
-                        :aria-current="activeTab === tab.id ? 'page' : undefined"
-                        @click="activeTab = tab.id">
-                    {{ tab.label }}
-                </button>
-            </nav>
+            <SubTabs v-model="activeTab" :tabs="visibleTabs" label="Herramientas de gestión" />
         </header>
 
         <ReportsPanel v-if="activeTab === 'reportes'" />

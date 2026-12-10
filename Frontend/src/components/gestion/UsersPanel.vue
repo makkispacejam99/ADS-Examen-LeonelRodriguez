@@ -327,8 +327,8 @@ onMounted(load);
         flex-shrink: 0;
         overflow: hidden;
         border-radius: var(--radius-pill);
-        background: var(--kpi-accent-bg);
-        color: var(--kpi-accent-text);
+        background: var(--icon-circle-bg);
+        color: var(--icon-circle-text);
         font-size: 0.85rem;
         font-weight: 700;
     }

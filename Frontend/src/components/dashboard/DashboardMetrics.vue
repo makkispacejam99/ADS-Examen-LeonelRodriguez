@@ -93,19 +93,8 @@ const emit = defineEmits(["open-stock"]);
         height: 32px;
         flex-shrink: 0;
         border-radius: 50%;
-        color: var(--tone-ink);
-    }
-
-    .metric-icon--gold {
-        background-color: var(--tone-gold);
-    }
-
-    .metric-icon--sand {
-        background-color: var(--tone-sand);
-    }
-
-    .metric-icon--clay {
-        background-color: var(--tone-clay);
+        background-color: var(--icon-circle-bg);
+        color: var(--icon-circle-text);
     }
 
     .metric-icon .material-symbols-rounded {
@@ -170,9 +159,10 @@ const emit = defineEmits(["open-stock"]);
 
     .metric-trend {
         padding: 0.16rem 0.5rem;
+        border: none;
         border-radius: var(--radius-pill);
-        background-color: var(--status-ready-bg);
-        color: var(--status-ready-text);
+        background-color: var(--status-alert-bg);
+        color: var(--status-alert-text);
         font-size: 0.72rem;
         font-weight: 700;
         white-space: nowrap;

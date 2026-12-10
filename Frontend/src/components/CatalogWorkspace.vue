@@ -2,6 +2,7 @@
 import { computed, ref } from "vue";
 import { SECTION_META } from "../data/dashboard";
 import { canManageCatalogs, canManageClients } from "../services/authService";
+import SubTabs from "./ui/SubTabs.vue";
 import CategoriesPanel from "./catalog/CategoriesPanel.vue";
 import ClientsPanel from "./catalog/ClientsPanel.vue";
 import ServicesPanel from "./catalog/ServicesPanel.vue";
@@ -49,17 +50,7 @@ const activeTab = ref(visibleTabs.value[0]?.id || "categorias");
                 <p class="catalog-workspace__subtitle">{{ meta.subtitle }}</p>
             </div>
 
-            <nav class="catalog-workspace__tabs" aria-label="Secciones del catálogo">
-                <button v-for="tab in visibleTabs"
-                        :key="tab.id"
-                        type="button"
-                        class="catalog-tab"
-                        :class="{ 'catalog-tab--active': activeTab === tab.id }"
-                        :aria-current="activeTab === tab.id ? 'page' : undefined"
-                        @click="activeTab = tab.id">
-                    {{ tab.label }}
-                </button>
-            </nav>
+            <SubTabs v-model="activeTab" :tabs="visibleTabs" label="Secciones del catálogo" />
         </header>
 
         <CategoriesPanel v-if="activeTab === 'categorias'" :can-manage="canManage" />

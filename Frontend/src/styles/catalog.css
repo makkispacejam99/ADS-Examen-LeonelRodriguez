@@ -13,6 +13,7 @@
 }
 
 .catalog-workspace__tabs {
+    position: relative;
     display: inline-flex;
     flex-wrap: wrap;
     gap: 0.25rem;
@@ -20,12 +21,44 @@
     border: 1px solid var(--glass-border);
     border-radius: var(--radius-pill);
     background-color: var(--glass-bg);
-    box-shadow: var(--card-shadow);
-    backdrop-filter: blur(14px) saturate(140%);
-    -webkit-backdrop-filter: blur(14px) saturate(140%);
+    box-shadow: var(--glass-shadow);
+    backdrop-filter: blur(18px) saturate(150%);
+    -webkit-backdrop-filter: blur(18px) saturate(150%);
+}
+
+.subtab-frost {
+    position: absolute;
+    top: 0.3rem;
+    bottom: 0.3rem;
+    left: 0;
+    z-index: 0;
+    width: 0;
+    overflow: hidden;
+    border: 1px solid color-mix(in srgb, var(--palette-white) 58%, transparent);
+    border-radius: var(--radius-pill);
+    background:
+        linear-gradient(145deg,
+            color-mix(in srgb, var(--nav-active-bg) 82%, var(--palette-white)) 0%,
+            var(--nav-active-bg) 58%,
+            color-mix(in srgb, var(--nav-active-bg) 88%, var(--palette-taupe)) 100%);
+    box-shadow:
+        0 10px 22px color-mix(in srgb, var(--accent-primary) 30%, transparent),
+        inset 0 1px 0 color-mix(in srgb, var(--palette-white) 46%, transparent);
+    opacity: 0;
+    pointer-events: none;
+    transition:
+        transform 0.46s cubic-bezier(0.22, 0.61, 0.36, 1),
+        width 0.46s cubic-bezier(0.22, 0.61, 0.36, 1),
+        opacity 0.25s ease;
+}
+
+.subtab-frost--ready {
+    opacity: 1;
 }
 
 .catalog-tab {
+    position: relative;
+    z-index: 1;
     padding: 0.45rem 0.9rem;
     border: none;
     border-radius: var(--radius-pill);
@@ -40,13 +73,19 @@
 }
 
 .catalog-tab:hover {
-    color: var(--text-primary);
+    color: var(--nav-hover-text);
 }
 
 .catalog-tab--active,
 .catalog-tab--active:hover {
-    background-color: var(--accent-primary);
-    color: var(--on-accent);
+    background-color: transparent;
+    color: var(--nav-active-text);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .subtab-frost {
+        transition: none;
+    }
 }
 
 @keyframes catalog-appear {
@@ -62,7 +101,7 @@
 }
 
 .catalog-appear {
-    animation: catalog-appear 0.34s ease both;
+    animation: catalog-appear 0.4s cubic-bezier(0.22, 0.61, 0.36, 1) both;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -75,6 +114,7 @@
     display: flex;
     flex-direction: column;
     gap: 0.8rem;
+    animation: catalog-appear 0.28s cubic-bezier(0.22, 0.61, 0.36, 1) both;
 }
 
 .catalog-toolbar {
@@ -194,8 +234,8 @@
     padding: 0;
     border: 1px solid var(--border-subtle);
     border-radius: var(--radius-pill);
-    background-color: transparent;
-    color: var(--text-primary);
+    background-color: var(--icon-circle-soft-bg);
+    color: var(--icon-circle-soft-text);
     cursor: pointer;
     transition: background-color 0.16s ease, color 0.16s ease;
 }
@@ -217,21 +257,48 @@
     display: inline-flex;
     align-items: center;
     padding: 0.15rem 0.55rem;
+    border: none;
     border-radius: var(--radius-pill);
     background-color: var(--bg-elevated);
     color: var(--text-primary);
     font-size: 0.7rem;
     font-weight: 700;
     white-space: nowrap;
+    transition: filter 0.16s ease;
+}
+
+.catalog-chip:hover {
+    filter: brightness(0.95) saturate(1.06);
 }
 
 .catalog-chip--ok {
-    background-color: color-mix(in srgb, var(--accent-primary) 30%, transparent);
+    background-color: var(--status-ready-bg);
+    color: var(--status-ready-text);
 }
 
 .catalog-chip--off {
-    background-color: var(--danger-bg);
-    color: var(--danger-text);
+    background-color: var(--status-cancel-bg);
+    color: var(--status-cancel-text);
+}
+
+.catalog-chip--done {
+    background-color: var(--status-done-bg);
+    color: var(--status-done-text);
+}
+
+.catalog-chip--progress {
+    background-color: var(--status-progress-bg);
+    color: var(--status-progress-text);
+}
+
+.catalog-chip--neutral {
+    background-color: var(--status-neutral-bg);
+    color: var(--status-neutral-text);
+}
+
+.catalog-chip--alert {
+    background-color: var(--status-alert-bg);
+    color: var(--status-alert-text);
 }
 
 .catalog-state {

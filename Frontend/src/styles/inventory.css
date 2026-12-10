@@ -1,0 +1,222 @@
+.inventory-toolbar {
+    width: 100%;
+}
+
+.inventory-toolbar .catalog-toolbar__actions {
+    margin-left: auto;
+    justify-content: flex-end;
+}
+
+.inventory-supplier-filter {
+    width: min(220px, 100%);
+}
+
+.inventory-summary {
+    display: flex;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+}
+
+.inventory-table-wrap {
+    overflow-x: auto;
+    min-width: 0;
+    border: 1px solid var(--glass-border);
+    border-radius: var(--radius-card);
+    background-color: var(--surface-card);
+    box-shadow: var(--card-shadow);
+}
+
+.inventory-table {
+    width: 100%;
+    min-width: 820px;
+    border-collapse: collapse;
+    font-size: 0.9rem;
+    line-height: 1.5;
+    color: var(--text-primary);
+}
+
+.inventory-table th {
+    padding: 0.85rem 1.1rem;
+    border-bottom: 1px solid var(--border-subtle);
+    background-color: color-mix(in srgb, var(--bg-elevated) 55%, transparent);
+    color: var(--text-secondary);
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    text-align: left;
+    white-space: nowrap;
+}
+
+.inventory-table td {
+    padding: 1rem 1.1rem;
+    border-bottom: 1px solid var(--border-subtle);
+    vertical-align: top;
+}
+
+.inventory-table tbody tr:last-child td {
+    border-bottom: none;
+}
+
+.inventory-table .is-right {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+.inventory-table .is-actions {
+    text-align: right;
+}
+
+.inventory-category {
+    display: inline-flex;
+    margin-bottom: 0.25rem;
+    padding: 0.12rem 0.5rem;
+    border-radius: var(--radius-pill);
+    background-color: var(--tone-sand);
+    color: var(--tone-ink);
+    font-size: 0.64rem;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+}
+
+.inventory-name {
+    font-family: var(--font-display);
+    font-style: italic;
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+.inventory-meta {
+    margin-top: 0.15rem;
+    font-size: 0.78rem;
+    color: var(--text-secondary);
+}
+
+.inventory-stock {
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.inventory-stock--low {
+    color: var(--status-alert-text);
+}
+
+.inventory-chip--low {
+    background-color: var(--status-alert-bg);
+    color: var(--status-alert-text);
+}
+
+[data-theme="dark"] .inventory-chip--low {
+    background-color: var(--status-alert-bg);
+    color: var(--status-alert-text);
+}
+
+.inventory-actions {
+    display: inline-flex;
+    justify-content: flex-end;
+    gap: 0.3rem;
+}
+
+.inventory-receive {
+    white-space: nowrap;
+}
+
+.inventory-receive__label {
+    margin-left: 0.35rem;
+}
+
+@media (max-width: 760px) {
+    .inventory-receive__label {
+        display: none;
+    }
+
+    .inventory-action-cell {
+        flex-wrap: nowrap;
+        align-items: center;
+    }
+
+    .inventory-action-cell .catalog-icon-btn,
+    .inventory-receive {
+        width: 32px;
+        height: 32px;
+        min-width: 32px;
+        padding: 0;
+        flex: 0 0 32px;
+        justify-content: center;
+    }
+}
+
+.inventory-action-cell {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.35rem;
+}
+
+.restock-created {
+    display: grid;
+    gap: 0.9rem;
+    font-size: 0.92rem;
+    color: var(--text-secondary);
+}
+
+.restock-created__title {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.7rem;
+    color: var(--text-primary);
+}
+
+.restock-created__icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.4rem;
+    height: 2.4rem;
+    flex-shrink: 0;
+    border-radius: var(--radius-pill);
+    background-color: var(--icon-circle-bg);
+    color: var(--icon-circle-text);
+}
+
+.restock-created__title strong {
+    display: block;
+    margin-bottom: 0.2rem;
+    font-family: var(--font-display);
+    font-style: italic;
+    font-size: 1.05rem;
+}
+
+.restock-created__detail {
+    display: grid;
+    gap: 0.35rem;
+    padding: 0.8rem 0.9rem;
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-card);
+    background-color: var(--bg-elevated);
+}
+
+.restock-created__detail div {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+}
+
+.restock-created__detail dt {
+    color: var(--text-secondary);
+    font-weight: 600;
+}
+
+.restock-created__detail dd {
+    margin: 0;
+    color: var(--text-primary);
+    font-weight: 700;
+    text-align: right;
+}
+
+.restock-download {
+    text-decoration: none;
+}

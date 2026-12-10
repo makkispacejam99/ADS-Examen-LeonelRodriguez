@@ -21,7 +21,7 @@ const ROLE_DEFINITIONS = {
         label: "Recepción",
         sections: ["agenda", "pos", "catalogos"],
         canSeeRevenue: true,
-        canSeeStock: true
+        canSeeStock: false
     },
     Estilista: {
         label: "Estilista",
@@ -157,6 +157,10 @@ export function canSeeStock(role) {
 }
 
 export function canManageCatalogs(role) {
+    return role === "Administrador" || role === "Gerente";
+}
+
+export function canManageInventory(role) {
     return role === "Administrador" || role === "Gerente";
 }
 

@@ -1,7 +1,7 @@
 <script setup>
 import { computed, onMounted, ref } from "vue";
 import { SECTION_META } from "../data/dashboard";
-import { canSeeRevenue } from "../services/authService";
+import { canSeeRevenue, canSeeStock } from "../services/authService";
 import { loadDashboardData } from "../services/dashboardService";
 import AgendaSearch from "./dashboard/AgendaSearch.vue";
 import DashboardActivity from "./dashboard/DashboardActivity.vue";
@@ -125,6 +125,22 @@ const metrics = computed(() => {
         });
     }
 
+    if (canSeeStock(role)) {
+        const lowCount = stats.lowStockCount || 0;
+        list.push({
+            id: "stock",
+            label: "Stock bajo",
+            value: String(lowCount),
+            detail: lowCount
+                ? `${stats.firstLowStock?.name || "Revisá el inventario"} llegó a su mínimo`
+                : "Sin productos en mínimo",
+            icon: "inventory_2",
+            tone: "clay",
+            trend: lowCount ? "Stock bajo" : "",
+            action: lowCount ? "Revisar" : ""
+        });
+    }
+
     return list;
 });
 
@@ -134,12 +150,17 @@ function createEmptyData() {
         stats: {
             appointmentsCount: 0,
             inProgressCount: 0,
+            scheduledCount: 0,
+            confirmedCount: 0,
             completedCount: 0,
+            cancelledCount: 0,
             revenue: 0,
             taxAmount: 0,
             salesCount: 0,
             nextAppointment: null,
-            topService: null
+            topService: null,
+            lowStockCount: 0,
+            firstLowStock: null
         }
     };
 }
@@ -196,7 +217,7 @@ onMounted(loadData);
                 <DashboardOverview :user="props.user"
                                    :meta="currentMeta"
                                    :stats="data.stats" />
-                <DashboardMetrics :metrics="metrics" />
+                <DashboardMetrics :metrics="metrics" @open-stock="openModule('inventario')" />
             </div>
 
             <div class="dash-bottom-grid">

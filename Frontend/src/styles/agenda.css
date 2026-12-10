@@ -78,6 +78,15 @@
 
 .agenda-daybar__today {
     padding-inline: 1.4rem;
+    border-color: transparent;
+    background-color: var(--icon-circle-soft-bg);
+    color: var(--icon-circle-soft-text);
+}
+
+.agenda-daybar__today:hover {
+    background-color: var(--icon-circle-soft-bg);
+    color: var(--icon-circle-soft-text);
+    filter: brightness(0.96);
 }
 
 .agenda-daybar__date .cfield {
@@ -86,8 +95,17 @@
 
 .agenda-daybar__date .cfield__trigger {
     padding: 0.42rem 0.75rem;
+    border-color: transparent;
+    background-color: var(--icon-circle-soft-bg);
+    color: var(--icon-circle-soft-text);
     font-size: 0.84rem;
     font-variant-numeric: tabular-nums;
+}
+
+.agenda-daybar__controls .catalog-icon-btn {
+    border-color: transparent;
+    background-color: var(--icon-circle-soft-bg);
+    color: var(--icon-circle-soft-text);
 }
 
 .agenda-daybar__label {
@@ -109,7 +127,7 @@
     align-items: center;
     gap: 0.35rem;
     padding: 0.35rem 0.75rem;
-    border: 1px solid var(--glass-border);
+    border: none;
     border-radius: var(--radius-pill);
     background-color: var(--glass-bg);
     color: var(--text-secondary);
@@ -127,7 +145,6 @@
 .agenda-filter--active,
 .agenda-filter--active:hover {
     background-color: var(--accent-primary);
-    border-color: transparent;
     color: var(--on-accent);
 }
 
@@ -156,7 +173,8 @@
 
 .agenda-slot {
     display: grid;
-    grid-template-columns: 92px minmax(0, 1fr) 110px auto 150px;
+    grid-template-columns: 92px minmax(0, 1fr) 110px auto minmax(0, auto);
+    justify-items: end;
     gap: 0.8rem;
     align-items: center;
     padding: 0.75rem 1rem;
@@ -167,10 +185,15 @@
 }
 
 .agenda-slot--cancelada {
-    background-color: color-mix(in srgb, var(--danger-bg) 40%, var(--surface-card));
+    background-color: var(--status-cancel-soft-bg);
+}
+
+.agenda-slot--completada {
+    border-color: color-mix(in srgb, var(--status-done-border) 45%, var(--glass-border));
 }
 
 .agenda-slot__time {
+    justify-self: start;
     font-family: var(--font-display);
     font-style: italic;
     font-size: 1.15rem;
@@ -182,6 +205,7 @@
 }
 
 .agenda-slot__info {
+    justify-self: stretch;
     min-width: 0;
 }
 
@@ -217,11 +241,13 @@
 }
 
 .agenda-slot__status {
-    width: 100%;
-    padding: 0.35rem 1.6rem 0.35rem 0.6rem;
+    width: auto;
+    justify-self: end;
+    padding: 0.35rem 0.6rem;
+    background-image: none;
     background-position: right 0.4rem center;
     background-size: 12px;
-    border: 1px solid var(--border-subtle);
+    border: none;
     border-radius: var(--radius-pill);
     background-color: var(--bg-elevated);
     color: var(--text-primary);
@@ -240,13 +266,37 @@
     display: none;
 }
 
+.agenda-slot__status {
+    transition: filter 0.16s ease, background-color 0.16s ease;
+}
+
+.agenda-slot__status:hover:not(:disabled) {
+    filter: brightness(0.95) saturate(1.06);
+}
+
+.agenda-slot__status--programada {
+    background-color: var(--status-neutral-bg);
+    color: var(--status-neutral-text);
+}
+
+.agenda-slot__status--confirmada {
+    background-color: var(--status-ready-bg);
+    color: var(--status-ready-text);
+}
+
+.agenda-slot__status--en-proceso {
+    background-color: var(--status-progress-bg);
+    color: var(--status-progress-text);
+}
+
 .agenda-slot__status--completada {
-    border-color: color-mix(in srgb, var(--accent-primary) 55%, transparent);
+    background-color: var(--status-done-bg);
+    color: var(--status-done-text);
 }
 
 .agenda-slot__status--cancelada {
-    border-color: color-mix(in srgb, var(--danger-text) 45%, transparent);
-    color: var(--danger-text);
+    background-color: var(--status-cancel-bg);
+    color: var(--status-cancel-text);
 }
 
 .appointment-picker {
@@ -415,6 +465,22 @@
     }
 }
 
+@media (max-width: 900px) {
+    .agenda-daybar {
+        align-self: center;
+        align-items: center;
+        text-align: center;
+    }
+
+    .agenda-daybar__label {
+        text-align: center;
+    }
+
+    .agenda-daybar__date .cfield__trigger {
+        justify-content: center;
+    }
+}
+
 @media (max-width: 560px) {
     .agenda-daybar__label {
         font-size: 0.95rem;
@@ -422,7 +488,7 @@
     }
 
     .agenda-daybar__date .cfield__trigger {
-        justify-content: flex-start;
+        justify-content: center;
     }
 
     .appointment-picker {

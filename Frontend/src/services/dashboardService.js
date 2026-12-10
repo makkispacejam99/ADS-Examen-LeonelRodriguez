@@ -1,11 +1,11 @@
 import { apiRequest } from "./apiClient";
 
 const STATUS_TONES = {
-    "En proceso": "gold",
-    Confirmada: "sand",
-    Programada: "clay",
-    Completada: "sand",
-    Cancelada: "clay"
+    "En proceso": "progress",
+    Confirmada: "ready",
+    Programada: "neutral",
+    Completada: "done",
+    Cancelada: "cancel"
 };
 
 function toApiDate(date) {
@@ -86,6 +86,11 @@ export async function loadDashboardData(user) {
         ? []
         : await apiRequest("/api/Billing/sales", { query: { fromDate: date, toDate: date } });
 
+    const canSeeInventory = user.role === "Administrador" || user.role === "Gerente";
+    const lowStockProducts = canSeeInventory
+        ? await apiRequest("/api/Stock/products/low-stock").catch(() => [])
+        : [];
+
     const summary = buildDailySummary(sales);
     const orderedRows = appointments
         .map((appointment) => toAgendaRow(appointment, isStylist))
@@ -103,7 +108,9 @@ export async function loadDashboardData(user) {
             taxAmount: summary.taxAmount,
             salesCount: summary.salesCount,
             nextAppointment: upcoming || null,
-            topService: isStylist ? null : findTopService(appointments)
+            topService: isStylist ? null : findTopService(appointments),
+            lowStockCount: lowStockProducts.length,
+            firstLowStock: lowStockProducts[0] || null
         }
     };
 }

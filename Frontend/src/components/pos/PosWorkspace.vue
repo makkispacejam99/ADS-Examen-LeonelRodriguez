@@ -5,6 +5,7 @@ import { getAppointments } from "../../services/appointmentService";
 import { getProducts } from "../../services/billingService";
 import { getClients } from "../../services/clientService";
 import { getServices } from "../../services/catalogService";
+import SubTabs from "../ui/SubTabs.vue";
 import SaleForm from "./SaleForm.vue";
 import SaleHistoryPanel from "./SaleHistoryPanel.vue";
 
@@ -107,17 +108,7 @@ onMounted(loadCatalog);
             </ol>
         </header>
 
-        <nav class="catalog-workspace__tabs pos-tabs" aria-label="Caja y facturación">
-            <button v-for="tab in TABS"
-                    :key="tab.id"
-                    type="button"
-                    class="catalog-tab"
-                    :class="{ 'catalog-tab--active': activeTab === tab.id }"
-                    :aria-current="activeTab === tab.id ? 'page' : undefined"
-                    @click="activeTab = tab.id">
-                {{ tab.label }}
-            </button>
-        </nav>
+        <SubTabs v-model="activeTab" :tabs="TABS" label="Caja y facturación" extra-class="pos-tabs" />
 
         <p v-if="isLoading" class="catalog-state">Cargando caja...</p>
 

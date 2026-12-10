@@ -4,6 +4,7 @@ import AgendaWorkspace from "./components/agenda/AgendaWorkspace.vue";
 import AppNavbar from "./components/AppNavbar.vue";
 import CatalogWorkspace from "./components/CatalogWorkspace.vue";
 import DashboardWorkspace from "./components/DashboardWorkspace.vue";
+import InventoryWorkspace from "./components/InventoryWorkspace.vue";
 import ManagementWorkspace from "./components/ManagementWorkspace.vue";
 import MyScheduleWorkspace from "./components/MyScheduleWorkspace.vue";
 import PosWorkspace from "./components/pos/PosWorkspace.vue";
@@ -210,6 +211,9 @@ onUnmounted(() => {
                 <CatalogWorkspace v-else-if="activeSection === 'catalogos'"
                                   key="catalogos"
                                   :user="session.user" />
+                <InventoryWorkspace v-else-if="activeSection === 'inventario'"
+                                    key="inventario"
+                                    :user="session.user" />
                 <ManagementWorkspace v-else-if="activeSection === 'gestion'"
                                      key="gestion"
                                      :user="session.user" />

@@ -5,6 +5,7 @@ import './styles/catalog-tables.css';
 import './styles/controls.css';
 import './styles/agenda.css';
 import './styles/pos.css';
+import './styles/inventory.css';
 import { createApp } from 'vue'
 import App from './App.vue'
 

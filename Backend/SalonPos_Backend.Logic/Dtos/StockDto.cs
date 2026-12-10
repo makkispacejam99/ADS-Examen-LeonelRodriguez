@@ -9,6 +9,15 @@ public sealed class CreateSupplierRequestDto
     public bool IsActive { get; set; } = true;
 }
 
+public sealed class UpdateSupplierRequestDto
+{
+    public string Name { get; set; } = string.Empty;
+    public string? ContactName { get; set; }
+    public string? Phone { get; set; }
+    public string? Email { get; set; }
+    public bool IsActive { get; set; } = true;
+}
+
 public sealed class SupplierResponseDto
 {
     public int Id { get; set; }
@@ -22,6 +31,18 @@ public sealed class SupplierResponseDto
 }
 
 public sealed class CreateProductRequestDto
+{
+    public string Name { get; set; } = string.Empty;
+    public string Category { get; set; } = "Insumo";
+    public int CurrentStock { get; set; }
+    public int MinimumStock { get; set; }
+    public decimal UnitCost { get; set; }
+    public decimal SalePrice { get; set; }
+    public bool IsActive { get; set; } = true;
+    public int SupplierId { get; set; }
+}
+
+public sealed class UpdateProductRequestDto
 {
     public string Name { get; set; } = string.Empty;
     public string Category { get; set; } = "Insumo";
