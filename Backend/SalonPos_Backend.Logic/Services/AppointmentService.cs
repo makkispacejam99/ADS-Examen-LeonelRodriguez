@@ -188,6 +188,12 @@ public class AppointmentService : IAppointmentService
     public async Task<Appointment> UpdateStatusAsync(int id, string status)
     {
         var normalizedStatus = NormalizeStatus(status);
+
+        if (string.Equals(normalizedStatus, "Cancelada", StringComparison.OrdinalIgnoreCase))
+        {
+            throw new DomainRuleException("Para cancelar una cita debe registrar el motivo y la justificacion.");
+        }
+
         var existing = await _dbContext.Appointments.FirstOrDefaultAsync(a => a.Id == id);
 
         if (existing is null)

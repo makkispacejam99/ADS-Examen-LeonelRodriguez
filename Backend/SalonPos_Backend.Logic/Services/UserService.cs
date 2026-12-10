@@ -208,6 +208,15 @@ public sealed class UserService : IUserService
             }
         }
 
+        var cancelledAppointments = await _context.Appointments
+            .Where(a => a.CancelledByUserId == id)
+            .ToListAsync(cancellationToken);
+
+        foreach (var appointment in cancelledAppointments)
+        {
+            appointment.CancelledByUserId = null;
+        }
+
         _context.Users.Remove(user);
         await _context.SaveChangesAsync(cancellationToken);
     }

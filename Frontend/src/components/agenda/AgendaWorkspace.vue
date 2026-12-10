@@ -3,9 +3,9 @@ import { computed, onMounted, ref, watch } from "vue";
 import { SECTION_META } from "../../data/dashboard";
 import { formatTime12h } from "../../data/time";
 import { canManageClients } from "../../services/authService";
-import { getAppointments, updateAppointmentStatus } from "../../services/appointmentService";
+import { cancelAppointment, getAppointments, updateAppointmentStatus } from "../../services/appointmentService";
+import AppointmentCancelDialog from "./AppointmentCancelDialog.vue";
 import AppointmentForm from "./AppointmentForm.vue";
-import ConfirmDialog from "../ui/ConfirmDialog.vue";
 import DateField from "../ui/DateField.vue";
 import SelectField from "../ui/SelectField.vue";
 
@@ -161,7 +161,26 @@ async function saveStatus(row, status) {
         actionError.value = error.message;
     } finally {
         busyId.value = null;
+    }
+}
+
+async function saveCancellation(cancellation) {
+    if (!cancelTarget.value) {
+        return;
+    }
+
+    const { row } = cancelTarget.value;
+    busyId.value = row.id;
+    actionError.value = "";
+
+    try {
+        await cancelAppointment(row.id, cancellation);
+        await load();
         cancelTarget.value = null;
+    } catch (error) {
+        actionError.value = error.message;
+    } finally {
+        busyId.value = null;
     }
 }
 
@@ -294,12 +313,10 @@ onMounted(load);
                          @close="showForm = false"
                          @created="handleCreated" />
 
-        <ConfirmDialog v-if="cancelTarget"
-                       title="Cancelar cita"
-                       confirm-label="Sí, cancelar"
-                       :message="`¿Seguro que querés cancelar la cita de '${cancelTarget.row.clientName}' a las ${formatTime(cancelTarget.row.appointmentDate)}?`"
-                       :busy="busyId === cancelTarget.row.id"
-                       @confirm="saveStatus(cancelTarget.row, cancelTarget.status)"
-                       @cancel="cancelTarget = null" />
+        <AppointmentCancelDialog v-if="cancelTarget"
+                                 :appointment="cancelTarget.row"
+                                 :busy="busyId === cancelTarget.row.id"
+                                 @confirm="saveCancellation($event)"
+                                 @cancel="cancelTarget = null" />
     </section>
 </template>

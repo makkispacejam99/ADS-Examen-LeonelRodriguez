@@ -111,6 +111,8 @@ public class ReportService : IReportService
                 Reason = a.CancellationReason != null && a.CancellationReason.Trim() != string.Empty
                     ? a.CancellationReason
                     : a.CancellationNotes,
+                CancelledByName = a.CancelledByUser != null ? a.CancelledByUser.FullName : null,
+                CancelledByRole = a.CancelledByUser != null && a.CancelledByUser.Role != null ? a.CancelledByUser.Role.Name : null,
                 TotalAmount = a.TotalAmount
             })
             .ToListAsync();
@@ -159,6 +161,122 @@ public class ReportService : IReportService
             LeastServices = serviceRanking.OrderBy(s => s.Quantity).ThenBy(s => s.TotalAmount).Take(3).ToList(),
             Sales = sales,
             CancelledAppointmentsList = cancelledAppointments,
+            VoidedSales = voidedSales
+        };
+    }
+
+    public async Task<CancelledAppointmentsAuditResponseDto> GetCancelledAppointmentsAuditAsync(
+        DateTime? fromDate = null,
+        DateTime? toDate = null,
+        int? stylistId = null,
+        string? reason = null,
+        string? search = null)
+    {
+        var from = (fromDate ?? DateTime.Today).Date;
+        var to = (toDate ?? from).Date;
+
+        if (to < from)
+        {
+            (from, to) = (to, from);
+        }
+
+        var endBoundary = to.AddDays(1);
+        string? normalizedReason = null;
+
+        if (!string.IsNullOrWhiteSpace(reason))
+        {
+            normalizedReason = CancellationRules.NormalizeAndValidateReason(reason.Trim());
+        }
+
+        var cleanSearch = string.IsNullOrWhiteSpace(search) ? null : search.Trim();
+        var query = _dbContext.Appointments
+            .AsNoTracking()
+            .Where(a => a.Status == "Cancelada" && a.AppointmentDate >= from && a.AppointmentDate < endBoundary);
+
+        if (stylistId.HasValue)
+        {
+            var requestedStylistId = stylistId.Value;
+            query = query.Where(a => a.StylistId == requestedStylistId);
+        }
+
+        if (normalizedReason is not null)
+        {
+            var expectedReason = normalizedReason;
+            query = query.Where(a => a.CancellationReason == expectedReason);
+        }
+
+        if (cleanSearch is not null)
+        {
+            var term = cleanSearch;
+            query = query.Where(a => a.Client.FullName.Contains(term));
+        }
+
+        var items = await query
+            .OrderByDescending(a => a.AppointmentDate)
+            .ThenByDescending(a => a.Id)
+            .Select(a => new CancelledAppointmentAuditDto
+            {
+                Id = a.Id,
+                AppointmentDate = a.AppointmentDate,
+                ClientName = a.Client != null ? a.Client.FullName : string.Empty,
+                StylistName = a.Stylist != null ? a.Stylist.FullName : string.Empty,
+                Services = string.Join(", ", a.Details.Select(d => d.Service != null ? d.Service.Name : string.Empty)),
+                Reason = a.CancellationReason,
+                Justification = a.CancellationNotes,
+                CancelledByName = a.CancelledByUser != null ? a.CancelledByUser.FullName : null,
+                CancelledByRole = a.CancelledByUser != null && a.CancelledByUser.Role != null ? a.CancelledByUser.Role.Name : null,
+                TotalAmount = a.TotalAmount
+            })
+            .ToListAsync();
+
+        var voidedSalesQuery = _dbContext.Sales
+            .AsNoTracking()
+            .Where(s => s.Status == InvoiceVoidRules.StatusVoided && s.CreatedAt >= from && s.CreatedAt < endBoundary);
+
+        if (stylistId.HasValue)
+        {
+            var requestedStylistId = stylistId.Value;
+            voidedSalesQuery = voidedSalesQuery.Where(s => s.Appointment != null && s.Appointment.StylistId == requestedStylistId);
+        }
+
+        if (cleanSearch is not null)
+        {
+            var term = cleanSearch;
+            voidedSalesQuery = voidedSalesQuery.Where(s => s.Client.FullName.Contains(term));
+        }
+
+        var voidedSales = await voidedSalesQuery
+            .OrderByDescending(s => s.CreatedAt)
+            .ThenByDescending(s => s.Id)
+            .Select(s => new VoidedSaleAuditDto
+            {
+                Id = s.Id,
+                CreatedAt = s.CreatedAt,
+                VoidedAt = s.VoidedAt,
+                ClientName = s.Client != null ? s.Client.FullName : string.Empty,
+                StylistName = s.Appointment != null && s.Appointment.Stylist != null ? s.Appointment.Stylist.FullName : null,
+                CreatedByName = s.CreatedByUser != null ? s.CreatedByUser.FullName : null,
+                CreatedByRole = s.CreatedByUser != null && s.CreatedByUser.Role != null ? s.CreatedByUser.Role.Name : null,
+                PaymentMethod = s.PaymentMethod,
+                ItemsCount = s.Details.Sum(d => d.Quantity),
+                TotalAmount = s.TotalAmount,
+                Reason = s.VoidReason,
+                Justification = s.VoidNotes
+            })
+            .ToListAsync();
+
+        return new CancelledAppointmentsAuditResponseDto
+        {
+            FromDate = from,
+            ToDate = to,
+            StylistId = stylistId,
+            Reason = normalizedReason,
+            Search = cleanSearch,
+            TotalCount = items.Count,
+            TotalAmount = items.Sum(item => item.TotalAmount),
+            VoidedSalesCount = voidedSales.Count,
+            VoidedSalesAmount = voidedSales.Sum(item => item.TotalAmount),
+            Items = items,
             VoidedSales = voidedSales
         };
     }

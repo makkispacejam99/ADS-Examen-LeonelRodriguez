@@ -61,13 +61,11 @@ public static class CancellationRules
             throw new DomainRuleException("No se puede cancelar directamente una cita que ya tiene un cobro registrado.");
         }
 
-        var normalizedReason = NormalizeAndValidateReason(reason);
-        var isInProgress = string.Equals(currentStatus, "En proceso", StringComparison.OrdinalIgnoreCase);
-        var isOtherReason = string.Equals(normalizedReason, "Otro", StringComparison.OrdinalIgnoreCase);
+        NormalizeAndValidateReason(reason);
 
-        if ((isInProgress || isOtherReason) && string.IsNullOrWhiteSpace(notes))
+        if (string.IsNullOrWhiteSpace(notes))
         {
-            throw new DomainRuleException("Debe ingresar una justificacion escrita cuando la cita esta 'En proceso' o el motivo es 'Otro'.");
+            throw new DomainRuleException("Debe ingresar una justificacion escrita para cancelar la cita.");
         }
     }
 }

@@ -28,5 +28,10 @@ public class AppointmentConfiguration : IEntityTypeConfiguration<Appointment>
             .WithMany(u => u.Appointments)
             .HasForeignKey(a => a.UserId)
             .OnDelete(DeleteBehavior.SetNull);
+
+        builder.HasOne(a => a.CancelledByUser)
+            .WithMany()
+            .HasForeignKey(a => a.CancelledByUserId)
+            .OnDelete(DeleteBehavior.Restrict);
     }
 }

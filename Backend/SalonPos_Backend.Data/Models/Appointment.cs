@@ -9,6 +9,8 @@ public class Appointment
     public string Notes { get; set; } = string.Empty;
     public string? CancellationReason { get; set; }
     public string? CancellationNotes { get; set; }
+    public int? CancelledByUserId { get; set; }
+    public User? CancelledByUser { get; set; }
     public int ClientId { get; set; }
     public Client Client { get; set; } = null!;
     public int StylistId { get; set; }

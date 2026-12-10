@@ -41,6 +41,9 @@ namespace SalonPos_Backend.Data.Migrations
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
 
+                    b.Property<int?>("CancelledByUserId")
+                        .HasColumnType("int");
+
                     b.Property<int>("ClientId")
                         .HasColumnType("int");
 
@@ -64,6 +67,8 @@ namespace SalonPos_Backend.Data.Migrations
                         .HasColumnType("int");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("CancelledByUserId");
 
                     b.HasIndex("ClientId");
 
@@ -819,6 +824,11 @@ namespace SalonPos_Backend.Data.Migrations
 
             modelBuilder.Entity("SalonPos_Backend.Data.Models.Appointment", b =>
                 {
+                    b.HasOne("SalonPos_Backend.Data.Models.User", "CancelledByUser")
+                        .WithMany()
+                        .HasForeignKey("CancelledByUserId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("SalonPos_Backend.Data.Models.Client", "Client")
                         .WithMany("Appointments")
                         .HasForeignKey("ClientId")
@@ -835,6 +845,8 @@ namespace SalonPos_Backend.Data.Migrations
                         .WithMany("Appointments")
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("CancelledByUser");
 
                     b.Navigation("Client");
 

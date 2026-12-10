@@ -1,6 +1,7 @@
 <script setup>
 import { computed, ref } from "vue";
 import { canManageTeam, canManageUsers } from "../services/authService";
+import CancelledAppointmentsPanel from "./gestion/CancelledAppointmentsPanel.vue";
 import ReportsPanel from "./gestion/ReportsPanel.vue";
 import SchedulesPanel from "./catalog/SchedulesPanel.vue";
 import StylistsPanel from "./catalog/StylistsPanel.vue";
@@ -15,6 +16,7 @@ const props = defineProps({
 
 const TABS = [
     { id: "reportes", label: "Reportes" },
+    { id: "cancelaciones", label: "Cancelaciones" },
     { id: "estilistas", label: "Estilistas" },
     { id: "horarios", label: "Horarios" },
     { id: "usuarios", label: "Usuarios", adminOnly: true }
@@ -50,6 +52,7 @@ const activeTab = ref(visibleTabs.value.find((tab) => tab.id === "reportes")?.id
         </header>
 
         <ReportsPanel v-if="activeTab === 'reportes'" />
+        <CancelledAppointmentsPanel v-else-if="activeTab === 'cancelaciones'" />
         <StylistsPanel v-else-if="activeTab === 'estilistas'" :can-manage="canTeam" />
         <SchedulesPanel v-else-if="activeTab === 'horarios'" :can-manage="canTeam" />
         <UsersPanel v-else-if="activeTab === 'usuarios'" :current-user-id="props.user.id" />

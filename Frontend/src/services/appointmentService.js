@@ -16,3 +16,10 @@ export function updateAppointmentStatus(id, status) {
         body: { status }
     });
 }
+
+export function cancelAppointment(id, body) {
+    return apiRequest(`/api/Billing/appointments/${id}/cancel`, {
+        method: "POST",
+        body
+    });
+}

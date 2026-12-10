@@ -56,11 +56,7 @@ const stylistSelectOptions = computed(() =>
 );
 
 const dayOptions = DAYS.map((day) => ({ value: day, label: day }));
-const stylistOptions = computed(() =>
-    stylists.value
-        .map((stylist) => ({ value: String(stylist.id), label: stylist.fullName }))
-        .sort((first, second) => first.label.localeCompare(second.label))
-);
+const stylistOptions = computed(() => stylists.value.map((stylist) => ({ value: String(stylist.id), label: stylist.fullName })).sort((first, second) => first.label.localeCompare(second.label)));
 
 const groups = computed(() => {
     const byStylist = new Map();
@@ -88,9 +84,7 @@ const groups = computed(() => {
     });
 
     const list = [...byStylist.values()];
-    const visible = props.stylistId
-        ? list.filter((group) => group.id === props.stylistId)
-        : list.filter((group) => group.rows.length);
+    const visible = props.stylistId ? list.filter((group) => group.id === props.stylistId) : list.filter((group) => group.rows.length);
 
     const filtered = stylistFilter.value.length
         ? visible.filter((group) => stylistFilter.value.includes(String(group.id)))
@@ -139,11 +133,7 @@ async function load() {
 }
 
 async function loadStylists() {
-    try {
-        stylists.value = await getStylists();
-    } catch {
-        stylists.value = [];
-    }
+    try { stylists.value = await getStylists(); } catch { stylists.value = []; }
 }
 
 function openCreate(stylistId = null) {
@@ -156,12 +146,7 @@ function openCreate(stylistId = null) {
 
 function openEdit(item) {
     editingId.value = item.id;
-    form.value = {
-        stylistId: String(item.stylistId),
-        dayOfWeek: item.dayOfWeek,
-        startTime: (item.startTime || "").slice(0, 5),
-        endTime: (item.endTime || "").slice(0, 5)
-    };
+    form.value = { stylistId: String(item.stylistId), dayOfWeek: item.dayOfWeek, startTime: (item.startTime || "").slice(0, 5), endTime: (item.endTime || "").slice(0, 5) };
     formError.value = "";
     showForm.value = true;
 }
@@ -179,6 +164,12 @@ function validateForm() {
         return "La hora de fin debe ser mayor que la hora de inicio.";
     }
 
+    const [startHour, startMinute] = form.value.startTime.split(":").map(Number);
+    const [endHour, endMinute] = form.value.endTime.split(":").map(Number);
+    const durationMinutes = endHour * 60 + endMinute - (startHour * 60 + startMinute);
+    if (durationMinutes < 30) {
+        return "El horario debe tener al menos 30 minutos de duración.";
+    }
     return "";
 }
 

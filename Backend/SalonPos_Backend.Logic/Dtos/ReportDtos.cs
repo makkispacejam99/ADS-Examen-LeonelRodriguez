@@ -63,6 +63,8 @@ public sealed class ReportCancelledAppointmentDto
     public string StylistName { get; set; } = string.Empty;
     public string Services { get; set; } = string.Empty;
     public string? Reason { get; set; }
+    public string? CancelledByName { get; set; }
+    public string? CancelledByRole { get; set; }
     public decimal TotalAmount { get; set; }
 }
 

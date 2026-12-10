@@ -28,4 +28,16 @@ public class ReportsController : ControllerBase
         var summary = await _reportService.GetSummaryAsync(fromDate, toDate, paymentMethod, stylistId);
         return Ok(summary);
     }
+
+    [HttpGet("cancelled-appointments")]
+    public async Task<ActionResult<CancelledAppointmentsAuditResponseDto>> GetCancelledAppointments(
+        [FromQuery] DateTime? fromDate = null,
+        [FromQuery] DateTime? toDate = null,
+        [FromQuery] int? stylistId = null,
+        [FromQuery] string? reason = null,
+        [FromQuery] string? search = null)
+    {
+        var audit = await _reportService.GetCancelledAppointmentsAuditAsync(fromDate, toDate, stylistId, reason, search);
+        return Ok(audit);
+    }
 }

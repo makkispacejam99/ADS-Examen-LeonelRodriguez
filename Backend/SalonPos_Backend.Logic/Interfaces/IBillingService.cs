@@ -12,5 +12,5 @@ public interface IBillingService
         DateTime? fromDate = null,
         DateTime? toDate = null);
     Task<VoidSaleResponseDto> VoidSaleAsync(int saleId, VoidSaleRequestDto request);
-    Task<CancelAppointmentResponseDto> CancelAppointmentAsync(int appointmentId, CancelAppointmentRequestDto request);
+    Task<CancelAppointmentResponseDto> CancelAppointmentAsync(int appointmentId, CancelAppointmentRequestDto request, int? userId = null);
 }

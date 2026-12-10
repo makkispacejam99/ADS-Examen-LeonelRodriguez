@@ -19,6 +19,8 @@ public class AppointmentResponseDto
     public string Status { get; set; } = string.Empty;
     public decimal TotalAmount { get; set; }
     public string Notes { get; set; } = string.Empty;
+    public string? CancellationReason { get; set; }
+    public string? CancellationNotes { get; set; }
     public int ClientId { get; set; }
     public string ClientName { get; set; } = string.Empty;
     public int StylistId { get; set; }

@@ -68,6 +68,8 @@ public class AppointmentsController : ControllerBase
             Status = appointment.Status,
             TotalAmount = appointment.TotalAmount,
             Notes = appointment.Notes,
+            CancellationReason = appointment.CancellationReason,
+            CancellationNotes = appointment.CancellationNotes,
             ClientId = appointment.ClientId,
             ClientName = appointment.Client?.FullName ?? string.Empty,
             StylistId = appointment.StylistId,

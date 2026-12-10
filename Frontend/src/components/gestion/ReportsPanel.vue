@@ -83,6 +83,13 @@ function billedByLabel(row) {
     return "-";
 }
 
+function cancelledByLabel(row) {
+    if (row.cancelledByName) {
+        return row.cancelledByRole ? `${row.cancelledByName} (${row.cancelledByRole})` : row.cancelledByName;
+    }
+    return "-";
+}
+
 const periodLabel = computed(() => {
     if (!report.value) {
         return "";
@@ -327,6 +334,7 @@ onMounted(() => {
                                     <th>Cliente</th>
                                     <th>Estilista</th>
                                     <th>Servicio cancelado</th>
+                                    <th>Cancelada por</th>
                                     <th>Motivo</th>
                                     <th class="is-right">Total</th>
                                 </tr>
@@ -337,11 +345,12 @@ onMounted(() => {
                                     <td>{{ row.clientName }}</td>
                                     <td>{{ row.stylistName }}</td>
                                     <td>{{ row.services || "Sin detalle" }}</td>
+                                    <td>{{ cancelledByLabel(row) }}</td>
                                     <td>{{ row.reason || "Sin motivo registrado" }}</td>
                                     <td class="is-right">{{ currencyFormatter.format(row.totalAmount) }}</td>
                                 </tr>
                                 <tr v-if="!report.cancelledAppointmentsList.length">
-                                    <td colspan="6" class="reports-empty">Sin citas canceladas en el período.</td>
+                                    <td colspan="7" class="reports-empty">Sin citas canceladas en el período.</td>
                                 </tr>
                             </tbody>
                         </table>

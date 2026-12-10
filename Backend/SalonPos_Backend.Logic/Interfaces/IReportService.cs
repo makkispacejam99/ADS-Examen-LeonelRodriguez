@@ -9,4 +9,11 @@ public interface IReportService
         DateTime? toDate = null,
         string? paymentMethod = null,
         int? stylistId = null);
+
+    Task<CancelledAppointmentsAuditResponseDto> GetCancelledAppointmentsAuditAsync(
+        DateTime? fromDate = null,
+        DateTime? toDate = null,
+        int? stylistId = null,
+        string? reason = null,
+        string? search = null);
 }

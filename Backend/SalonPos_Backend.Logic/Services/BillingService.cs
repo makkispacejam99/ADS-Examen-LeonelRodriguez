@@ -372,7 +372,8 @@ public class BillingService : IBillingService
 
     public async Task<CancelAppointmentResponseDto> CancelAppointmentAsync(
         int appointmentId,
-        CancelAppointmentRequestDto request)
+        CancelAppointmentRequestDto request,
+        int? userId = null)
     {
         var appointment = await _dbContext.Appointments
             .FirstOrDefaultAsync(a => a.Id == appointmentId);
@@ -398,6 +399,7 @@ public class BillingService : IBillingService
         appointment.Status = "Cancelada";
         appointment.CancellationReason = normalizedReason;
         appointment.CancellationNotes = normalizedNotes;
+        appointment.CancelledByUserId = userId;
 
         await _dbContext.SaveChangesAsync();
 

@@ -6,6 +6,12 @@ export function getReportSummary({ fromDate, toDate, paymentMethod, stylistId } 
     });
 }
 
+export function getCancelledAppointmentsAudit({ fromDate, toDate, stylistId, reason, search } = {}) {
+    return apiRequest("/api/Reports/cancelled-appointments", {
+        query: { fromDate, toDate, stylistId, reason, search }
+    });
+}
+
 export const currencyFormatter = new Intl.NumberFormat("es-HN", {
     style: "currency",
     currency: "HNL",

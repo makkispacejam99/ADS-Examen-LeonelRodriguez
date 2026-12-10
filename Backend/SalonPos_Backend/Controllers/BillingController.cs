@@ -64,7 +64,8 @@ public class BillingController : ControllerBase
         int appointmentId,
         [FromBody] CancelAppointmentRequestDto request)
     {
-        var result = await _billingService.CancelAppointmentAsync(appointmentId, request);
+        var userId = int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var parsedUserId) ? parsedUserId : (int?)null;
+        var result = await _billingService.CancelAppointmentAsync(appointmentId, request, userId);
         return Ok(result);
     }
 }
