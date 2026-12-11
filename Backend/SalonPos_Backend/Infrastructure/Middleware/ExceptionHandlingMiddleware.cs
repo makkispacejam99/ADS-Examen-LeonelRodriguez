@@ -27,6 +27,10 @@ public class ExceptionHandlingMiddleware
         {
             await WriteErrorResponseAsync(context, HttpStatusCode.BadRequest, ex.Message);
         }
+        catch (UnauthorizedAccessException ex)
+        {
+            await WriteErrorResponseAsync(context, HttpStatusCode.Unauthorized, ex.Message);
+        }
         catch (Exception)
         {
             await WriteErrorResponseAsync(

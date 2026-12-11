@@ -2,6 +2,7 @@
 import { computed, ref } from "vue";
 import { SECTION_META } from "../data/dashboard";
 import { canManageCatalogs, canManageClients } from "../services/authService";
+import { consumeCatalogSearchIntent } from "../services/navigationIntent";
 import SubTabs from "./ui/SubTabs.vue";
 import CategoriesPanel from "./catalog/CategoriesPanel.vue";
 import ClientsPanel from "./catalog/ClientsPanel.vue";
@@ -38,7 +39,9 @@ const visibleTabs = computed(() =>
     })
 );
 
-const activeTab = ref(visibleTabs.value[0]?.id || "categorias");
+const pendingSearch = consumeCatalogSearchIntent();
+const canOpenServices = visibleTabs.value.some((tab) => tab.id === "servicios");
+const activeTab = ref(pendingSearch && canOpenServices ? "servicios" : visibleTabs.value[0]?.id || "categorias");
 </script>
 
 <template>
@@ -54,7 +57,9 @@ const activeTab = ref(visibleTabs.value[0]?.id || "categorias");
         </header>
 
         <CategoriesPanel v-if="activeTab === 'categorias'" :can-manage="canManage" />
-        <ServicesPanel v-else-if="activeTab === 'servicios'" :can-manage="canManage" />
+        <ServicesPanel v-else-if="activeTab === 'servicios'"
+                       :can-manage="canManage"
+                       :initial-search="pendingSearch" />
         <ClientsPanel v-else-if="activeTab === 'clientes'" :can-manage="canClients" />
     </section>
 </template>

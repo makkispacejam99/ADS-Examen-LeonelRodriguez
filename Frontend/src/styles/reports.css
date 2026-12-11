@@ -1,0 +1,269 @@
+    .reports-hint {
+        margin: 0;
+        font-size: 0.82rem;
+        color: var(--text-secondary);
+    }
+
+    .reports-filters {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr)) auto;
+        gap: 0.6rem;
+        align-items: end;
+    }
+
+    .reports-filter-btn {
+        margin-bottom: 0.05rem;
+    }
+
+    .reports-period {
+        margin: 0;
+        font-size: 0.84rem;
+        font-weight: 700;
+        color: var(--text-primary);
+    }
+
+    .reports-two-columns {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.8rem;
+        width: 100%;
+        min-width: 0;
+    }
+
+    .reports-card {
+        padding: 1rem 1.1rem;
+        min-width: 0;
+        overflow: hidden;
+    }
+
+    .reports-card h4 {
+        margin: 0 0 0.7rem;
+        font-family: var(--font-display);
+        font-style: italic;
+        font-size: 1rem;
+        font-weight: 600;
+        color: var(--text-primary);
+    }
+
+    .reports-card__head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.6rem;
+        flex-wrap: wrap;
+        margin-bottom: 0.7rem;
+    }
+
+    .reports-card__head h4 {
+        margin: 0;
+    }
+
+    .reports-table-wrap {
+        overflow-x: auto;
+        min-width: 0;
+    }
+
+    .reports-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.84rem;
+        color: var(--text-primary);
+    }
+
+    .reports-table th {
+        padding: 0.45rem 0.5rem;
+        border-bottom: 1px solid var(--border-subtle);
+        color: var(--text-secondary);
+        font-size: 0.7rem;
+        font-weight: 700;
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+        text-align: left;
+        white-space: nowrap;
+    }
+
+    .reports-table td {
+        padding: 0.5rem;
+        border-bottom: 1px solid var(--border-subtle);
+        vertical-align: top;
+    }
+
+    .reports-table .is-right {
+        text-align: right;
+    }
+
+    .reports-table--sales {
+        min-width: 760px;
+    }
+
+    .reports-table--compact {
+        min-width: 640px;
+    }
+
+    .reports-empty {
+        color: var(--text-secondary);
+        text-align: center;
+    }
+
+    .reports-empty--block {
+        display: grid;
+        place-items: center;
+        min-height: 148px;
+        margin: 0;
+    }
+
+    .reports-table td.reports-empty--cell {
+        padding: 2.4rem 0.5rem;
+        text-align: center;
+        vertical-align: middle;
+    }
+
+    @media (max-width: 900px) {
+        .reports-filters {
+            grid-template-columns: 1fr 1fr;
+        }
+
+        .reports-two-columns {
+            grid-template-columns: minmax(0, 1fr);
+        }
+    }
+
+    @media (max-width: 560px) {
+        .reports-filters {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    @media print {
+        html:has(.reports-print),
+        body:has(.reports-print),
+        body:has(.reports-print) #app {
+            background: #fff !important;
+            color-scheme: light !important;
+        }
+
+        body:has(.reports-print)::before,
+        body:has(.reports-print)::after {
+            display: none !important;
+        }
+
+        .reports-print {
+            color-scheme: light;
+            --bg-page: #fff;
+            --bg-surface: #fff;
+            --bg-elevated: #f4eee3;
+            --surface-card: #fff;
+            --glass-bg: #fff;
+            --glass-border: #e4dbcd;
+            --card-shadow: none;
+            --glass-shadow: none;
+            --text-primary: var(--palette-ink);
+            --text-secondary: color-mix(in srgb, var(--palette-ink) 66%, var(--palette-taupe));
+            --accent-primary: var(--palette-gold);
+            --accent-hover: var(--palette-gold);
+            --on-accent: var(--palette-ink);
+            --border-subtle: color-mix(in srgb, var(--palette-ink) 12%, transparent);
+            --tone-gold: var(--palette-gold);
+            --tone-sand: var(--palette-cream);
+            --tone-clay: color-mix(in srgb, var(--palette-taupe) 52%, var(--palette-sand));
+            --tone-ink: var(--palette-ink);
+            --icon-circle-bg: var(--palette-gold);
+            --icon-circle-text: var(--palette-ink);
+            --icon-circle-soft-bg: var(--palette-cream);
+            --icon-circle-soft-text: var(--palette-ink);
+            --metric-value-color: var(--palette-ink);
+            --metric-progress-track: color-mix(in srgb, var(--palette-ink) 12%, transparent);
+            --metric-progress-fill: var(--palette-gold);
+            --metric-gold-bg: color-mix(in srgb, var(--palette-gold) 18%, #fff);
+            --metric-gold-border: color-mix(in srgb, var(--palette-gold) 32%, transparent);
+            --metric-sand-bg: color-mix(in srgb, var(--palette-sand) 42%, #fff);
+            --metric-sand-border: color-mix(in srgb, var(--palette-sand) 68%, transparent);
+            --metric-clay-bg: color-mix(in srgb, var(--palette-taupe) 20%, #fff);
+            --metric-clay-border: color-mix(in srgb, var(--palette-taupe) 38%, transparent);
+            --kpi-accent-bg: linear-gradient(145deg, var(--palette-gold) 0%, color-mix(in srgb, var(--palette-gold) 74%, var(--palette-taupe)) 100%);
+            --kpi-accent-text: var(--palette-ink);
+            --kpi-accent-muted: color-mix(in srgb, var(--palette-ink) 68%, transparent);
+            --kpi-chip-bg: color-mix(in srgb, var(--palette-ink) 12%, transparent);
+            --status-progress-bg: #eed9a8;
+            --status-progress-text: #6d551e;
+            --status-ready-bg: #dfe5c4;
+            --status-ready-text: #4f5a28;
+            --status-done-bg: #8a7660;
+            --status-done-text: #fff8ee;
+            --status-neutral-bg: #ece5d8;
+            --status-neutral-text: #5c554b;
+            --status-cancel-bg: #2b2622;
+            --status-cancel-text: #f3eee4;
+            --shortcut-bg: linear-gradient(150deg, var(--palette-ink) 0%, color-mix(in srgb, var(--palette-ink) 78%, var(--palette-cocoa)) 100%);
+            --shortcut-text: var(--palette-cream);
+            --shortcut-muted: color-mix(in srgb, var(--palette-cream) 68%, transparent);
+            --danger-bg: color-mix(in srgb, var(--palette-taupe) 42%, var(--palette-sand));
+            --danger-text: var(--palette-ink);
+        }
+
+        body:has(.reports-print) #app > *,
+        body:has(.reports-print) .app-shell,
+        body:has(.reports-print) .app-main {
+            display: block !important;
+        }
+
+        body:has(.reports-print),
+        body:has(.reports-print) #app {
+            height: auto !important;
+            overflow: visible !important;
+        }
+
+        body:has(.reports-print) .catalog-workspace > *:not(.reports-print),
+        body:has(.reports-print) .warning-pill {
+            display: none !important;
+        }
+
+        .reports-print {
+            display: block !important;
+            width: 100%;
+        }
+
+        .reports-print > * + * {
+            margin-top: 1.1rem;
+        }
+
+        .reports-print .metrics-grid {
+            height: auto;
+            gap: 1rem;
+        }
+
+        .reports-print .report-charts,
+        .reports-print .reports-two-columns {
+            gap: 1rem;
+        }
+
+        body:has(.reports-print) .app-shell,
+        body:has(.reports-print) .app-main,
+        body:has(.reports-print) .catalog-workspace,
+        body:has(.reports-print) .reports-print {
+            background: transparent !important;
+            box-shadow: none !important;
+            backdrop-filter: none !important;
+            -webkit-backdrop-filter: none !important;
+        }
+
+        .reports-filters,
+        .reports-hint,
+        .catalog-toolbar__actions {
+            display: none !important;
+        }
+
+        .reports-table-wrap {
+            overflow-x: visible;
+        }
+
+        .reports-table--sales,
+        .reports-table--compact {
+            min-width: 0;
+        }
+
+        .reports-card,
+        .report-charts > article {
+            break-inside: avoid;
+        }
+    }

@@ -1,0 +1,61 @@
+.catalog-form {
+    display: flex;
+    flex-direction: column;
+    gap: 0.8rem;
+}
+
+.catalog-form__row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.6rem;
+}
+
+.catalog-form__field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    min-width: 0;
+}
+
+.catalog-form__label {
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: var(--text-secondary);
+}
+
+.catalog-form__hint {
+    font-size: 0.72rem;
+    color: var(--text-secondary);
+}
+
+.catalog-form__error {
+    margin: 0;
+    padding: 0.5rem 0.7rem;
+    border-radius: 12px;
+    background-color: var(--danger-bg);
+    color: var(--danger-text);
+    font-size: 0.78rem;
+}
+
+.catalog-form__actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.5rem;
+    margin-top: 0.2rem;
+}
+
+.catalog-check {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.85rem;
+    color: var(--text-primary);
+    cursor: pointer;
+}
+
+.catalog-check input {
+    width: 16px;
+    height: 16px;
+    accent-color: var(--accent-primary);
+}
+

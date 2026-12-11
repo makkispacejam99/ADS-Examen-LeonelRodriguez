@@ -129,8 +129,8 @@ function handlePointerMove(event) {
 }
 
 function stepPointerAura() {
-    currentX += (targetX - currentX) * 0.08;
-    currentY += (targetY - currentY) * 0.08;
+    currentX += (targetX - currentX) * 0.05;
+    currentY += (targetY - currentY) * 0.05;
     document.documentElement.style.setProperty("--pointer-x", currentX.toFixed(2));
     document.documentElement.style.setProperty("--pointer-y", currentY.toFixed(2));
     animationFrameId = window.requestAnimationFrame(stepPointerAura);

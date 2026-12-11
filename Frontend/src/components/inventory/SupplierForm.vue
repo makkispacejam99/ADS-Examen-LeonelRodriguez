@@ -108,7 +108,13 @@ async function submit() {
             <div class="catalog-form__row">
                 <div class="catalog-form__field">
                     <label class="catalog-form__label" for="supplier-phone">Teléfono</label>
-                    <input id="supplier-phone" v-model="form.phone" class="field-input" type="tel" maxlength="25" />
+                    <input id="supplier-phone"
+                           v-model="form.phone"
+                           class="field-input"
+                           type="tel"
+                           maxlength="25"
+                           placeholder="+504 9999-9999" />
+                    <span class="catalog-form__hint">Escribí el número con código de país y guion, por ejemplo +504 9999-9999.</span>
                 </div>
 
                 <div class="catalog-form__field">

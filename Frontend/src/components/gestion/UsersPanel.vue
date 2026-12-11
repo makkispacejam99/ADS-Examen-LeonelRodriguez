@@ -358,7 +358,7 @@ onMounted(load);
     }
 
     .users-actions__danger {
-        color: var(--danger-text);
+        color: var(--icon-circle-soft-text);
     }
 
     .catalog-icon-btn:disabled {

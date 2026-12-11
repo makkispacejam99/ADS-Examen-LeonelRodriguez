@@ -5,6 +5,7 @@ import ClientForm from "../catalog/ClientForm.vue";
 import SaleLines from "./SaleLines.vue";
 import SaleReceipt from "./SaleReceipt.vue";
 import SelectField from "../ui/SelectField.vue";
+import { createEmptySaleForm, useSaleLines } from "../../composables/useSaleLines";
 
 const props = defineProps({
     clients: { type: Array, required: true },
@@ -32,10 +33,18 @@ const showClientForm = ref(false);
 const completedSale = ref(null);
 const completedStylist = ref("");
 
-const form = ref(emptyForm());
+const form = ref(createEmptySaleForm());
 const selectedServiceId = ref("");
 const selectedProductId = ref("");
 const selectedAppointmentId = ref("");
+
+const { addItemFromSelect, changeQuantity, removeLine } = useSaleLines({
+    form,
+    products: () => props.products,
+    formError,
+    selectedServiceId,
+    selectedProductId
+});
 
 const activeClients = computed(() => clients.value.filter((c) => c.isActive));
 const activeServices = computed(() => props.services.filter((s) => s.isActive));
@@ -99,21 +108,6 @@ const amountReceived = computed(() => {
 const change = computed(() => Math.round((amountReceived.value - total.value) * 100) / 100);
 const isCash = computed(() => form.value.paymentMethod === "Efectivo");
 
-function emptyForm() {
-    return {
-        clientId: "",
-        paymentMethod: "Efectivo",
-        amountReceived: "",
-        paymentReference: "",
-        notes: "",
-        items: []
-    };
-}
-
-function lineKey(line) {
-    return line.serviceId ? `s-${line.serviceId}` : `p-${line.productId}`;
-}
-
 function applyAppointment(appointment, goToDetail = false) {
     form.value.clientId = String(appointment.clientId);
     form.value.items = (appointment.details || []).map((d) => ({
@@ -138,44 +132,6 @@ function handleAppointmentChange(value) {
     const found = props.appointments.find((a) => a.id === id);
     if (found) applyAppointment(found);
     else clearAppointment();
-}
-
-function addService() {
-    const id = Number(selectedServiceId.value);
-    if (!id || form.value.items.some((l) => l.serviceId === id)) return;
-    form.value.items.push({ serviceId: id, productId: null, quantity: 1 });
-    selectedServiceId.value = "";
-}
-
-function addProduct() {
-    const id = Number(selectedProductId.value);
-    if (!id || form.value.items.some((l) => l.productId === id)) return;
-    form.value.items.push({ serviceId: null, productId: id, quantity: 1 });
-    selectedProductId.value = "";
-}
-
-function addItemFromSelect() {
-    if (selectedServiceId.value) addService();
-    else if (selectedProductId.value) addProduct();
-}
-
-function changeQuantity(line, delta) {
-    const current = form.value.items.find((l) => lineKey(l) === lineKey(line));
-    if (!current) return;
-    const next = current.quantity + delta;
-    if (next < 1 || next > 10) return;
-    if (current.productId) {
-        const product = props.products.find((p) => p.id === current.productId);
-        if (product && next > product.currentStock) {
-            formError.value = `Stock insuficiente para "${product.name}". Disponible: ${product.currentStock}.`;
-            return;
-        }
-    }
-    current.quantity = next;
-}
-
-function removeLine(line) {
-    form.value.items = form.value.items.filter((l) => lineKey(l) !== lineKey(line));
 }
 
 function handleClientSaved(client) {
@@ -235,7 +191,7 @@ function findAppointmentStylist(appointmentId) {
 
 function resetForm() {
     step.value = 1;
-    form.value = emptyForm();
+    form.value = createEmptySaleForm();
     selectedServiceId.value = "";
     selectedProductId.value = "";
     selectedAppointmentId.value = "";
@@ -298,11 +254,6 @@ watch(
     { immediate: true }
 );
 
-watch([total, amountReceived, isCash], () => {
-    if (isCash.value && amountReceived.value && change.value < 0) {
-        formError.value = `El monto recibido (${currency.format(amountReceived.value)}) no alcanza para el total (${currency.format(total.value)}).`;
-    }
-});
 </script>
 
 <template>

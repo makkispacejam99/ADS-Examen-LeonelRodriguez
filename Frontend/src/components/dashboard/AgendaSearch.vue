@@ -13,7 +13,7 @@ const props = defineProps({
     }
 });
 
-const emit = defineEmits(["update:modelValue"]);
+const emit = defineEmits(["update:modelValue", "select"]);
 
 const rootElement = ref(null);
 const suggestions = ref([]);
@@ -68,6 +68,7 @@ function handleInput(event) {
 
 function applySuggestion(suggestion) {
     emit("update:modelValue", suggestion.name);
+    emit("select", suggestion);
     suggestions.value = [];
     isPanelOpen.value = false;
     activeIndex.value = -1;

@@ -1,5 +1,6 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using SalonPos_Backend.Logic.Dtos;
 using SalonPos_Backend.Logic.Interfaces;
 
@@ -17,6 +18,7 @@ public sealed class AuthController : ControllerBase
     }
 
     [AllowAnonymous]
+    [EnableRateLimiting("LoginPolicy")]
     [HttpPost("login")]
     public async Task<ActionResult<LoginResponseDto>> Login(
         [FromBody] LoginRequestDto request,

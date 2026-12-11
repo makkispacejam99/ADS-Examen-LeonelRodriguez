@@ -1,7 +1,7 @@
 export const SECTION_META = {
     dashboard: {
         title: "Resumen del salón",
-        subtitle: "Tu agenda, caja y equipo de hoy.",
+        subtitle: "Tu panel general del salón, con todo lo de hoy.",
         loading: "Preparando tu resumen..."
     },
     agenda: {

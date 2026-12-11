@@ -1,0 +1,319 @@
+.surface-card {
+    background-color: var(--surface-card);
+    border: 1px solid var(--glass-border);
+    border-radius: var(--radius-card);
+    box-shadow: var(--card-shadow);
+    padding: 1.35rem;
+    backdrop-filter: blur(14px) saturate(120%);
+    -webkit-backdrop-filter: blur(14px) saturate(120%);
+}
+
+.pill-btn {
+    border: 1px solid transparent;
+    border-radius: var(--radius-pill);
+    padding: 0.55rem 1.1rem;
+    background-color: var(--bg-elevated);
+    color: var(--text-primary);
+    font-family: var(--font-sans);
+    font-size: 0.9rem;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    cursor: pointer;
+    transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+}
+
+.pill-btn:hover {
+    background-color: var(--accent-primary);
+    color: var(--on-accent);
+    border-color: transparent;
+}
+
+.pill-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+.pill-btn--primary {
+    background-color: var(--accent-primary);
+    color: var(--on-accent);
+    border-color: transparent;
+}
+
+.pill-btn--primary:hover {
+    background-color: var(--accent-hover);
+    color: var(--on-accent);
+    border-color: transparent;
+}
+
+.pill-btn--ghost {
+    background-color: transparent;
+    border-color: var(--border-subtle);
+    color: var(--text-primary);
+}
+
+.pill-btn:disabled:hover {
+    background-color: var(--bg-elevated);
+    color: var(--text-primary);
+    border-color: transparent;
+}
+
+.pill-btn.pill-btn--primary:disabled:hover {
+    background-color: var(--accent-primary);
+    color: var(--on-accent);
+    border-color: transparent;
+}
+
+.pill-btn.pill-btn--ghost:disabled:hover {
+    background-color: transparent;
+    border-color: var(--border-subtle);
+}
+
+.field-input {
+    width: 100%;
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-control);
+    padding: 0.85rem 1rem;
+    background-color: color-mix(in srgb, var(--bg-surface) 72%, transparent);
+    color: var(--text-primary);
+    font-family: var(--font-sans);
+    font-size: 0.95rem;
+    outline: none;
+    transition: border-color 0.16s ease, background-color 0.16s ease;
+}
+
+.field-input::placeholder {
+    color: color-mix(in srgb, var(--text-secondary) 78%, transparent);
+}
+
+.field-input:focus {
+    border-color: var(--accent-primary);
+    background-color: var(--bg-surface);
+}
+
+input[type="date"],
+input[type="time"],
+input[type="datetime-local"],
+select {
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-control);
+    padding: 0.55rem 0.75rem;
+    background-color: color-mix(in srgb, var(--bg-surface) 72%, transparent);
+    color: var(--text-primary);
+    font-family: var(--font-sans);
+    font-size: 0.9rem;
+    outline: none;
+    transition: border-color 0.16s ease, background-color 0.16s ease;
+}
+
+input[type="date"]:focus,
+input[type="time"]:focus,
+input[type="datetime-local"]:focus,
+select:focus {
+    border-color: var(--accent-primary);
+    background-color: var(--bg-surface);
+}
+
+input[type="date"]::-webkit-calendar-picker-indicator,
+input[type="time"]::-webkit-calendar-picker-indicator,
+input[type="datetime-local"]::-webkit-calendar-picker-indicator {
+    opacity: 0.55;
+    cursor: pointer;
+    transition: opacity 0.16s ease;
+}
+
+input[type="date"]::-webkit-calendar-picker-indicator:hover,
+input[type="time"]::-webkit-calendar-picker-indicator:hover {
+    opacity: 1;
+}
+
+[data-theme="dark"] input[type="date"]::-webkit-calendar-picker-indicator,
+[data-theme="dark"] input[type="time"]::-webkit-calendar-picker-indicator,
+[data-theme="dark"] input[type="datetime-local"]::-webkit-calendar-picker-indicator {
+    filter: invert(0.86);
+}
+
+select {
+    appearance: none;
+    padding-right: 2.1rem;
+    background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%237a6a58' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.7rem center;
+    background-size: 14px;
+    cursor: pointer;
+}
+
+[data-theme="dark"] select {
+    background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23d8cbb8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+}
+
+select.field-input {
+    padding-right: 2.2rem;
+}
+
+select option {
+    background-color: var(--bg-surface);
+    color: var(--text-primary);
+}
+
+select:disabled {
+    opacity: 0.6;
+    cursor: default;
+}
+
+@supports not ((backdrop-filter: blur(4px)) or (-webkit-backdrop-filter: blur(4px))) {
+    :root {
+        --surface-card: var(--bg-surface);
+        --glass-bg: var(--bg-surface);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    body,
+    body::before,
+    body::after {
+        transition: none;
+        transform: none;
+    }
+}
+
+@media print {
+    * {
+        print-color-adjust: exact;
+        -webkit-print-color-adjust: exact;
+    }
+
+    body {
+        background-color: #fff;
+        overflow-x: visible;
+    }
+
+    body::before,
+    body::after {
+        display: none;
+    }
+
+    .topbar,
+    .catalog-workspace__head {
+        display: none !important;
+    }
+
+    .modal-backdrop:not(:has(.receipt)) {
+        display: none !important;
+    }
+
+    body:has(.receipt) .app-shell {
+        display: none !important;
+    }
+
+    .modal-backdrop:has(.receipt) {
+        position: static !important;
+        padding: 0 !important;
+        background-color: transparent !important;
+        backdrop-filter: none !important;
+        -webkit-backdrop-filter: none !important;
+    }
+
+    .modal-panel:has(.receipt) {
+        width: 100% !important;
+        max-height: none !important;
+        border: none !important;
+        box-shadow: none !important;
+    }
+
+    .modal-panel:has(.receipt) .modal-panel__head,
+    .modal-panel:has(.receipt) .modal-panel__foot {
+        display: none !important;
+    }
+
+    .modal-panel:has(.receipt) .modal-panel__body {
+        overflow: visible !important;
+        padding: 0 !important;
+    }
+
+    .receipt {
+        display: block !important;
+    }
+
+    .app-shell {
+        max-width: none;
+        min-height: 0;
+        padding: 0;
+    }
+
+    .app-main {
+        gap: 0.6rem;
+    }
+
+    html,
+    body,
+    #app {
+        height: auto !important;
+        min-height: 0 !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        overflow: hidden !important;
+    }
+
+    #app > * {
+        display: none !important;
+    }
+
+    body:has(.receipt) #app > * {
+        display: block !important;
+    }
+
+    body:has(.receipt) #app > .app-shell {
+        display: none !important;
+    }
+
+    html:has(.receipt),
+    body:has(.receipt),
+    body:has(.receipt) #app {
+        overflow: visible !important;
+    }
+
+    body:has(.receipt) * {
+        animation: none !important;
+        transform: none !important;
+    }
+
+    body:has(.receipt)::before,
+    body:has(.receipt)::after,
+    body:has(.receipt) .topbar,
+    body:has(.receipt) .app-main {
+        display: none !important;
+    }
+
+    body:has(.receipt) .modal-panel,
+    body:has(.receipt) .modal-panel__body {
+        width: 100% !important;
+        max-width: none !important;
+        overflow: visible !important;
+        padding: 0 !important;
+    }
+
+    .modal-panel:has(.receipt) .modal-panel__head,
+    .modal-panel:has(.receipt) .modal-panel__foot {
+        display: none !important;
+    }
+
+    .receipt {
+        width: 100% !important;
+        max-width: 700px;
+        margin: 0 auto;
+    }
+
+    .receipt * {
+        box-shadow: none !important;
+        text-shadow: none !important;
+    }
+
+    .surface-card {
+        box-shadow: none;
+        backdrop-filter: none;
+        -webkit-backdrop-filter: none;
+    }
+}

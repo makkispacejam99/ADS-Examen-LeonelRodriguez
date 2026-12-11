@@ -1,8 +1,9 @@
 <script setup>
 import { computed, onMounted, ref } from "vue";
 import { getClients } from "../../services/clientService";
-import { getServices, getStylists } from "../../services/catalogService";
+import { getSchedules, getServices, getStylists } from "../../services/catalogService";
 import { createAppointment } from "../../services/appointmentService";
+import { useStylistAvailability } from "../../composables/useStylistAvailability";
 import { formatTime12h } from "../../data/time";
 import ClientForm from "../catalog/ClientForm.vue";
 import DateField from "../ui/DateField.vue";
@@ -28,6 +29,7 @@ const currency = new Intl.NumberFormat("es-HN", {
 const clients = ref([]);
 const stylists = ref([]);
 const services = ref([]);
+const schedules = ref([]);
 const selectedServiceId = ref("");
 const isLoading = ref(true);
 const loadError = ref("");
@@ -43,16 +45,13 @@ const modalSubtitle = computed(() => (showClientForm.value
     : "Reservá el turno con cliente, estilista y servicios."));
 
 const activeClients = computed(() => clients.value.filter((client) => client.isActive));
-const activeStylists = computed(() => stylists.value.filter((stylist) => stylist.isActive));
 const activeServices = computed(() => services.value.filter((service) => service.isActive));
 
 const clientOptions = computed(() =>
     activeClients.value.map((client) => ({ value: String(client.id), label: client.fullName }))
 );
 
-const stylistOptions = computed(() =>
-    activeStylists.value.map((stylist) => ({ value: String(stylist.id), label: stylist.fullName }))
-);
+
 
 const serviceOptions = computed(() =>
     activeServices.value.map((service) => ({
@@ -86,6 +85,13 @@ const grandTotal = computed(() => Math.round((baseTotal.value + taxTotal.value) 
 const totalMinutes = computed(() =>
     pickedServices.value.reduce((sum, service) => sum + service.durationMinutes * service.quantity, 0)
 );
+
+const { selectedDayName, stylistOptions, availableSlots } = useStylistAvailability({
+    form,
+    stylists,
+    schedules,
+    totalMinutes
+});
 
 const endTime = computed(() => {
     if (!form.value.time || totalMinutes.value <= 0) {
@@ -173,15 +179,17 @@ function validateForm() {
 
 async function loadCatalog() {
     try {
-        const [clientList, stylistList, serviceList] = await Promise.all([
+        const [clientList, stylistList, serviceList, scheduleList] = await Promise.all([
             getClients(),
             getStylists(),
-            getServices()
+            getServices(),
+            getSchedules()
         ]);
 
         clients.value = clientList;
         stylists.value = stylistList;
         services.value = serviceList;
+        schedules.value = scheduleList;
     } catch (error) {
         loadError.value = error.message;
     } finally {
@@ -260,6 +268,12 @@ onMounted(loadCatalog);
                                  v-model="form.stylistId"
                                  placeholder="Elegí un estilista"
                                  :options="stylistOptions" />
+                    <span v-if="!stylistOptions.length" class="catalog-form__hint">
+                        Ningún estilista atiende el {{ selectedDayName.toLowerCase() }}. Elegí otra fecha.
+                    </span>
+                    <span v-else class="catalog-form__hint">
+                        Solo aparecen estilistas que atienden el {{ selectedDayName.toLowerCase() }}, con su horario.
+                    </span>
                 </div>
             </div>
 
@@ -272,6 +286,19 @@ onMounted(loadCatalog);
                 <div class="catalog-form__field">
                     <label class="catalog-form__label" for="appointment-time">Hora de inicio</label>
                     <TimeField id="appointment-time" v-model="form.time" />
+                    <div v-if="availableSlots.length" class="appointment-slots">
+                        <button v-for="slot in availableSlots"
+                                :key="slot"
+                                type="button"
+                                class="appointment-slot"
+                                :class="{ 'appointment-slot--active': form.time === slot }"
+                                @click="form.time = slot">
+                            {{ formatTime12h(slot) }}
+                        </button>
+                    </div>
+                    <span v-else-if="form.stylistId" class="catalog-form__hint">
+                        El servicio no cabe en el horario del estilista para ese día.
+                    </span>
                 </div>
             </div>
 

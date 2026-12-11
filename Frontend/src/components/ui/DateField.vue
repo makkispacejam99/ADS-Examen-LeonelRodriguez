@@ -1,5 +1,6 @@
 <script setup>
 import { computed, onMounted, onUnmounted, ref } from "vue";
+import { usePanelPosition } from "../../composables/usePanelPosition";
 
 const props = defineProps({
     modelValue: {
@@ -31,7 +32,15 @@ const WEEKDAYS = ["L", "M", "X", "J", "V", "S", "D"];
 
 const isOpen = ref(false);
 const root = ref(null);
+const trigger = ref(null);
+const panel = ref(null);
 const view = ref(todayParts());
+const { panelStyle, refreshPosition } = usePanelPosition({
+    isOpen,
+    trigger,
+    panel,
+    width: 286
+});
 
 const selected = computed(() => parseIso(props.modelValue));
 
@@ -101,6 +110,7 @@ function toggle() {
     }
 
     isOpen.value = !isOpen.value;
+    refreshPosition();
 }
 
 function shiftMonth(delta) {
@@ -144,6 +154,7 @@ onUnmounted(() => {
 <template>
     <div ref="root" class="cfield" :class="{ 'cfield--open': isOpen }">
         <button :id="props.id"
+                ref="trigger"
                 type="button"
                 class="cfield__trigger"
                 :disabled="props.disabled"
@@ -157,42 +168,44 @@ onUnmounted(() => {
             <span class="material-symbols-rounded cfield__chevron" aria-hidden="true">calendar_month</span>
         </button>
 
-        <div v-if="isOpen" class="cdate__panel" role="dialog" aria-label="Elegir fecha">
-            <div class="cdate__head">
-                <span class="cdate__month">{{ monthLabel }}</span>
+        <Teleport to="body">
+            <div v-if="isOpen" ref="panel" class="cdate__panel" role="dialog" aria-label="Elegir fecha" :style="panelStyle">
+                <div class="cdate__head">
+                    <span class="cdate__month">{{ monthLabel }}</span>
 
-                <div class="cdate__nav">
-                    <button type="button" aria-label="Mes anterior" @click="shiftMonth(-1)">
-                        <span class="material-symbols-rounded" aria-hidden="true">chevron_left</span>
-                    </button>
-                    <button type="button" aria-label="Mes siguiente" @click="shiftMonth(1)">
-                        <span class="material-symbols-rounded" aria-hidden="true">chevron_right</span>
-                    </button>
+                    <div class="cdate__nav">
+                        <button type="button" aria-label="Mes anterior" @click="shiftMonth(-1)">
+                            <span class="material-symbols-rounded" aria-hidden="true">chevron_left</span>
+                        </button>
+                        <button type="button" aria-label="Mes siguiente" @click="shiftMonth(1)">
+                            <span class="material-symbols-rounded" aria-hidden="true">chevron_right</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="cdate__grid">
+                    <span v-for="day in WEEKDAYS" :key="day" class="cdate__dow">{{ day }}</span>
+
+                    <template v-for="(cell, index) in cells" :key="index">
+                        <span v-if="!cell"></span>
+                        <button v-else
+                                type="button"
+                                class="cdate__day"
+                                :class="{
+                                    'cdate__day--today': cell.iso === todayIso,
+                                    'cdate__day--selected': cell.iso === props.modelValue
+                                }"
+                                @click="pick(cell.iso)">
+                            {{ cell.day }}
+                        </button>
+                    </template>
+                </div>
+
+                <div class="cdate__foot">
+                    <button type="button" class="cdate__link" @click="isOpen = false">Cerrar</button>
+                    <button type="button" class="cdate__link cdate__link--strong" @click="chooseToday">Hoy</button>
                 </div>
             </div>
-
-            <div class="cdate__grid">
-                <span v-for="day in WEEKDAYS" :key="day" class="cdate__dow">{{ day }}</span>
-
-                <template v-for="(cell, index) in cells" :key="index">
-                    <span v-if="!cell"></span>
-                    <button v-else
-                            type="button"
-                            class="cdate__day"
-                            :class="{
-                                'cdate__day--today': cell.iso === todayIso,
-                                'cdate__day--selected': cell.iso === props.modelValue
-                            }"
-                            @click="pick(cell.iso)">
-                        {{ cell.day }}
-                    </button>
-                </template>
-            </div>
-
-            <div class="cdate__foot">
-                <button type="button" class="cdate__link" @click="isOpen = false">Cerrar</button>
-                <button type="button" class="cdate__link cdate__link--strong" @click="chooseToday">Hoy</button>
-            </div>
-        </div>
+        </Teleport>
     </div>
 </template>

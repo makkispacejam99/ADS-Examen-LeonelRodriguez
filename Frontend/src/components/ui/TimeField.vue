@@ -1,6 +1,7 @@
 <script setup>
 import { computed, onMounted, onUnmounted, ref } from "vue";
 import { formatTime12h } from "../../data/time";
+import { usePanelPosition } from "../../composables/usePanelPosition";
 
 const props = defineProps({
     modelValue: {
@@ -24,15 +25,20 @@ const props = defineProps({
 const emit = defineEmits(["update:modelValue"]);
 
 const HOURS = Array.from({ length: 24 }, (_, index) => String(index).padStart(2, "0"));
-const HOURS12 = Array.from({ length: 12 }, (_, index) => {
-    const value = index === 0 ? 12 : index;
-    return String(value).padStart(2, "0");
-});
+const HOURS12 = Array.from({ length: 12 }, (_, index) => String(index + 1).padStart(2, "0"));
 const PERIODS = ["AM", "PM"];
 const BASE_MINUTES = Array.from({ length: 12 }, (_, index) => String(index * 5).padStart(2, "0"));
 
 const isOpen = ref(false);
 const root = ref(null);
+const trigger = ref(null);
+const panel = ref(null);
+const { panelStyle, refreshPosition } = usePanelPosition({
+    isOpen,
+    trigger,
+    panel,
+    width: 236
+});
 
 const currentHour = computed(() => {
     const [hour] = (props.modelValue || "").split(":");
@@ -86,6 +92,7 @@ function emitTime(hour24, minute) {
 function toggle() {
     if (!props.disabled) {
         isOpen.value = !isOpen.value;
+        refreshPosition();
     }
 }
 
@@ -128,6 +135,7 @@ onUnmounted(() => {
 <template>
     <div ref="root" class="cfield" :class="{ 'cfield--open': isOpen }">
         <button :id="props.id"
+                ref="trigger"
                 type="button"
                 class="cfield__trigger"
                 :disabled="props.disabled"
@@ -141,42 +149,44 @@ onUnmounted(() => {
             <span class="material-symbols-rounded cfield__chevron" aria-hidden="true">schedule</span>
         </button>
 
-        <div v-if="isOpen" class="ctime__panel" role="dialog" aria-label="Elegir hora">
-            <div class="ctime__col">
-                <span class="ctime__col-title">Hora</span>
-                <button v-for="hour in HOURS12"
-                        :key="hour"
-                        type="button"
-                        class="ctime__cell"
-                        :class="{ 'ctime__cell--active': hour === currentHour12 }"
-                        @click="pickHour(hour)">
-                    {{ hour }}
-                </button>
-            </div>
+        <Teleport to="body">
+            <div v-if="isOpen" ref="panel" class="ctime__panel" role="dialog" aria-label="Elegir hora" :style="panelStyle">
+                <div class="ctime__col">
+                    <span class="ctime__col-title">Hora</span>
+                    <button v-for="hour in HOURS12"
+                            :key="hour"
+                            type="button"
+                            class="ctime__cell"
+                            :class="{ 'ctime__cell--active': hour === currentHour12 }"
+                            @click="pickHour(hour)">
+                        {{ hour }}
+                    </button>
+                </div>
 
-            <div class="ctime__col">
-                <span class="ctime__col-title">Min</span>
-                <button v-for="minute in minutes"
-                        :key="minute"
-                        type="button"
-                        class="ctime__cell"
-                        :class="{ 'ctime__cell--active': minute === currentMinute }"
-                        @click="pickMinute(minute)">
-                    {{ minute }}
-                </button>
-            </div>
+                <div class="ctime__col">
+                    <span class="ctime__col-title">Min</span>
+                    <button v-for="minute in minutes"
+                            :key="minute"
+                            type="button"
+                            class="ctime__cell"
+                            :class="{ 'ctime__cell--active': minute === currentMinute }"
+                            @click="pickMinute(minute)">
+                        {{ minute }}
+                    </button>
+                </div>
 
-            <div class="ctime__col ctime__col--period">
-                <span class="ctime__col-title">am/pm</span>
-                <button v-for="period in PERIODS"
-                        :key="period"
-                        type="button"
-                        class="ctime__cell"
-                        :class="{ 'ctime__cell--active': period === currentPeriod }"
-                        @click="pickPeriod(period)">
-                    {{ period.toLowerCase() }}
-                </button>
+                <div class="ctime__col ctime__col--period">
+                    <span class="ctime__col-title">am/pm</span>
+                    <button v-for="period in PERIODS"
+                            :key="period"
+                            type="button"
+                            class="ctime__cell"
+                            :class="{ 'ctime__cell--active': period === currentPeriod }"
+                            @click="pickPeriod(period)">
+                        {{ period.toLowerCase() }}
+                    </button>
+                </div>
             </div>
-        </div>
+        </Teleport>
     </div>
 </template>

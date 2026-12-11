@@ -1,0 +1,92 @@
+    .billing-filters {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 0.6rem;
+        align-items: end;
+    }
+
+    .billing-filter-actions {
+        display: flex;
+        gap: 0.5rem;
+        flex-wrap: wrap;
+    }
+
+    .billing-summary {
+        display: flex;
+        gap: 0.5rem;
+        flex-wrap: wrap;
+    }
+
+    .billing-card {
+        padding: 1.25rem 1.4rem;
+        min-width: 0;
+        overflow: hidden;
+    }
+
+    .billing-table-wrap {
+        overflow-x: auto;
+        min-width: 0;
+    }
+
+    .billing-table {
+        width: 100%;
+        min-width: 900px;
+        border-collapse: collapse;
+        font-size: 0.9rem;
+        line-height: 1.5;
+        color: var(--text-primary);
+    }
+
+    .billing-table th {
+        padding: 0.85rem 1.1rem;
+        border-bottom: 1px solid var(--border-subtle);
+        color: var(--text-secondary);
+        font-size: 0.72rem;
+        font-weight: 700;
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+        text-align: left;
+        white-space: nowrap;
+    }
+
+    .billing-table td {
+        padding: 1rem 1.1rem;
+        border-bottom: 1px solid var(--border-subtle);
+        vertical-align: top;
+    }
+
+    .billing-table tbody tr:last-child td {
+        border-bottom: none;
+    }
+
+    .billing-table .is-right {
+        text-align: right;
+    }
+
+    .billing-table .is-actions {
+        text-align: right;
+    }
+
+    .billing-empty {
+        padding: 1.4rem 1.1rem;
+        color: var(--text-secondary);
+        text-align: center;
+    }
+
+    .billing-number {
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+        font-weight: 700;
+    }
+
+    @media (max-width: 900px) {
+        .billing-filters {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+    }
+
+    @media (max-width: 560px) {
+        .billing-filters {
+            grid-template-columns: minmax(0, 1fr);
+        }
+    }

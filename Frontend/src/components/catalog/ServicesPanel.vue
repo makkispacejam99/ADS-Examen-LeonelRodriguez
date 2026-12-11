@@ -9,6 +9,10 @@ const props = defineProps({
     canManage: {
         type: Boolean,
         default: false
+    },
+    initialSearch: {
+        type: String,
+        default: ""
     }
 });
 
@@ -29,7 +33,7 @@ const currency = new Intl.NumberFormat("es-HN", {
 
 const items = ref([]);
 const categories = ref([]);
-const search = ref("");
+const search = ref(props.initialSearch);
 const activeCategories = ref([]);
 const sortKey = ref("name-asc");
 const currentPage = ref(1);

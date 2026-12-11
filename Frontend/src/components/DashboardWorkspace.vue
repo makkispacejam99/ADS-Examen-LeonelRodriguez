@@ -3,10 +3,11 @@ import { computed, onMounted, ref } from "vue";
 import { SECTION_META } from "../data/dashboard";
 import { canSeeRevenue, canSeeStock } from "../services/authService";
 import { loadDashboardData } from "../services/dashboardService";
+import { setCatalogSearchIntent } from "../services/navigationIntent";
 import AgendaSearch from "./dashboard/AgendaSearch.vue";
 import DashboardActivity from "./dashboard/DashboardActivity.vue";
+import DashboardCalendar from "./dashboard/DashboardCalendar.vue";
 import DashboardMetrics from "./dashboard/DashboardMetrics.vue";
-import DashboardOverview from "./dashboard/DashboardOverview.vue";
 import DashboardShortcuts from "./dashboard/DashboardShortcuts.vue";
 import TabLoader from "./ui/TabLoader.vue";
 
@@ -45,6 +46,8 @@ const currentMeta = computed(
 
 const loadingLabel = computed(() => currentMeta.value.loading || "Preparando tu espacio...");
 
+const isDashboard = computed(() => props.activeSection === "dashboard");
+
 const filteredAgenda = computed(() => {
     const term = searchTerm.value.trim().toLowerCase();
     if (!term) {
@@ -56,6 +59,22 @@ const filteredAgenda = computed(() => {
         )
     );
 });
+
+function progressMetric(stats) {
+    const percent = stats.appointmentsCount
+        ? Math.round((stats.completedCount / stats.appointmentsCount) * 100)
+        : 0;
+
+    return {
+        id: "progreso",
+        label: "Progreso de citas",
+        value: `${percent}%`,
+        detail: `${stats.completedCount} de ${stats.appointmentsCount} ${stats.appointmentsCount === 1 ? "cita completada" : "citas completadas"}`,
+        icon: "donut_large",
+        tone: "gold",
+        progress: percent
+    };
+}
 
 const metrics = computed(() => {
     const stats = data.value.stats;
@@ -102,6 +121,8 @@ const metrics = computed(() => {
         icon: "auto_awesome",
         tone: "gold"
     });
+
+    list.push(progressMetric(stats));
 
     if (canSeeRevenue(role)) {
         list.push({
@@ -188,6 +209,18 @@ function openModule(sectionId) {
     emit("select-section", sectionId);
 }
 
+function openSuggestion(suggestion) {
+    if (props.allowedSections.includes("catalogos")) {
+        setCatalogSearchIntent(suggestion?.name || "");
+        openModule("catalogos");
+        return;
+    }
+
+    if (props.allowedSections.includes("agenda")) {
+        openModule("agenda");
+    }
+}
+
 onMounted(loadData);
 </script>
 
@@ -196,11 +229,14 @@ onMounted(loadData);
         <header class="dash-topbar">
             <div class="dash-topbar__heading">
                 <span class="dash-kicker">Hoy</span>
-                <h1>{{ currentMeta.title }}</h1>
+                <h1 v-if="isDashboard">
+                    Hola, <span class="font-italic-accent">{{ props.user.name }}</span>
+                </h1>
+                <h1 v-else>{{ currentMeta.title }}</h1>
                 <p class="dash-subtitle">{{ currentMeta.subtitle }}</p>
             </div>
 
-            <AgendaSearch v-model="searchTerm" />
+            <AgendaSearch v-model="searchTerm" @select="openSuggestion" />
         </header>
 
         <TabLoader v-if="isLoading" :label="loadingLabel" />
@@ -214,9 +250,7 @@ onMounted(loadData);
 
         <template v-else>
             <div class="dash-top-grid">
-                <DashboardOverview :user="props.user"
-                                   :meta="currentMeta"
-                                   :stats="data.stats" />
+                <DashboardCalendar />
                 <DashboardMetrics :metrics="metrics" @open-stock="openModule('inventario')" />
             </div>
 
@@ -295,7 +329,7 @@ onMounted(loadData);
 
     .dash-top-grid {
         display: grid;
-        grid-template-columns: minmax(280px, 1.3fr) minmax(0, 2fr);
+        grid-template-columns: minmax(280px, 0.85fr) minmax(0, 2fr);
         gap: 0.8rem;
         align-items: stretch;
     }
@@ -316,10 +350,24 @@ onMounted(loadData);
     @media (max-width: 640px) {
         .dash-topbar {
             align-items: flex-start;
+            gap: 0.7rem;
+        }
+
+        .dash-topbar h1 {
+            font-size: 1.45rem;
+        }
+
+        .dash-subtitle {
+            font-size: 0.82rem;
         }
 
         .dash-layout {
-            gap: 1rem;
+            gap: 0.7rem;
+        }
+
+        .dash-top-grid,
+        .dash-bottom-grid {
+            gap: 0.55rem;
         }
     }
 </style>

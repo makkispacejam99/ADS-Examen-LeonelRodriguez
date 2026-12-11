@@ -12,13 +12,14 @@ import {
     formatDateTimeLabel,
     getReportSummary
 } from "../../services/reportService";
-
-const PAYMENT_OPTIONS = [
-    { value: "", label: "Todos los métodos" },
-    { value: "Efectivo", label: "Efectivo" },
-    { value: "Tarjeta", label: "Tarjeta" },
-    { value: "Transferencia", label: "Transferencia" }
-];
+import {
+    PAYMENT_OPTIONS,
+    buildReportMetrics,
+    cancelledPercentOf,
+    completionPercentOf,
+    periodLabelOf,
+    personLabel
+} from "../../utils/reportSummary";
 
 const initialRange = currentMonthRange();
 const fromDate = ref(initialRange.fromDate);
@@ -45,90 +46,21 @@ const stylistName = computed(() =>
         : "Todos"
 );
 
-const completionPercent = computed(() => {
-    if (!report.value || report.value.appointmentsCount <= 0) {
-        return 0;
-    }
+const completionPercent = computed(() => completionPercentOf(report.value));
 
-    return Math.round((report.value.completedAppointments / report.value.appointmentsCount) * 100);
-});
-
-const cancelledAppointmentsPercent = computed(() => {
-    if (!report.value || report.value.appointmentsCount <= 0) {
-        return 0;
-    }
-
-    return Math.round((report.value.cancelledAppointments / report.value.appointmentsCount) * 100);
-});
-
-const voidedSalesPercent = computed(() => {
-    if (!report.value) {
-        return 0;
-    }
-
-    const totalSales = report.value.salesCount + report.value.voidedSalesCount;
-    return totalSales > 0 ? Math.round((report.value.voidedSalesCount / totalSales) * 100) : 0;
-});
-
-const voidedSalesAmount = computed(() =>
-    (report.value?.voidedSales || []).reduce((sum, sale) => sum + Number(sale.totalAmount || 0), 0)
-);
+const cancelledAppointmentsPercent = computed(() => cancelledPercentOf(report.value));
 
 function billedByLabel(row) {
-    if (row.createdByName) {
-        return row.createdByRole ? `${row.createdByName} (${row.createdByRole})` : row.createdByName;
-    }
-
-    return "-";
+    return personLabel(row.createdByName, row.createdByRole);
 }
 
 function cancelledByLabel(row) {
-    if (row.cancelledByName) {
-        return row.cancelledByRole ? `${row.cancelledByName} (${row.cancelledByRole})` : row.cancelledByName;
-    }
-    return "-";
+    return personLabel(row.cancelledByName, row.cancelledByRole);
 }
 
-const periodLabel = computed(() => {
-    if (!report.value) {
-        return "";
-    }
+const periodLabel = computed(() => periodLabelOf(report.value));
 
-    return `${formatDateLabel(report.value.fromDate)} a ${formatDateLabel(report.value.toDate)}`;
-});
-
-const metrics = computed(() => {
-    if (!report.value) {
-        return [];
-    }
-
-    return [
-        {
-            id: "citas-canceladas",
-            label: "Citas canceladas",
-            value: String(report.value.cancelledAppointments),
-            detail: `${cancelledAppointmentsPercent.value}% de las citas · ${report.value.completedAppointments} completadas (${completionPercent.value}%)`,
-            icon: "event_busy",
-            tone: "clay"
-        },
-        {
-            id: "facturas-anuladas",
-            label: "Facturas anuladas",
-            value: String(report.value.voidedSalesCount),
-            detail: `${voidedSalesPercent.value}% de las facturas · ${currencyFormatter.format(voidedSalesAmount.value)} anulado`,
-            icon: "receipt_long",
-            tone: "sand"
-        },
-        {
-            id: "citas",
-            label: "Citas del período",
-            value: String(report.value.appointmentsCount),
-            detail: `${report.value.completedAppointments} completadas (${completionPercent.value}%) · ${report.value.cancelledAppointments} canceladas`,
-            icon: "calendar_month",
-            tone: "gold"
-        }
-    ];
-});
+const metrics = computed(() => buildReportMetrics(report.value));
 
 const hasData = computed(() => Boolean(report.value));
 
@@ -199,7 +131,7 @@ onMounted(() => {
 </script>
 
 <template>
-    <section class="catalog-panel">
+    <section class="catalog-panel reports-print">
         <div class="catalog-toolbar">
             <h3>Reportes del salón</h3>
 
@@ -287,7 +219,7 @@ onMounted(() => {
                                     <td class="is-right">{{ currencyFormatter.format(row.totalAmount) }}</td>
                                 </tr>
                                 <tr v-if="!report.topServices.length">
-                                    <td colspan="3" class="reports-empty">Sin servicios vendidos en el período.</td>
+                                    <td colspan="3" class="reports-empty reports-empty--cell">Sin servicios vendidos en el período.</td>
                                 </tr>
                             </tbody>
                         </table>
@@ -312,7 +244,7 @@ onMounted(() => {
                                     <td class="is-right">{{ currencyFormatter.format(row.totalAmount) }}</td>
                                 </tr>
                                 <tr v-if="!report.paymentMethods.length">
-                                    <td colspan="3" class="reports-empty">Sin ventas en el período.</td>
+                                    <td colspan="3" class="reports-empty reports-empty--cell">Sin ventas en el período.</td>
                                 </tr>
                             </tbody>
                         </table>
@@ -350,7 +282,7 @@ onMounted(() => {
                                     <td class="is-right">{{ currencyFormatter.format(row.totalAmount) }}</td>
                                 </tr>
                                 <tr v-if="!report.cancelledAppointmentsList.length">
-                                    <td colspan="7" class="reports-empty">Sin citas canceladas en el período.</td>
+                                    <td colspan="7" class="reports-empty reports-empty--cell">Sin citas canceladas en el período.</td>
                                 </tr>
                             </tbody>
                         </table>
@@ -388,7 +320,7 @@ onMounted(() => {
                                     <td>{{ row.reason || "Sin motivo registrado" }}</td>
                                 </tr>
                                 <tr v-if="!report.voidedSales.length">
-                                    <td colspan="8" class="reports-empty">Sin facturas anuladas en el período.</td>
+                                    <td colspan="8" class="reports-empty reports-empty--cell">Sin facturas anuladas en el período.</td>
                                 </tr>
                             </tbody>
                         </table>
@@ -435,7 +367,7 @@ onMounted(() => {
                                 </td>
                             </tr>
                             <tr v-if="!report.sales.length">
-                                <td colspan="10" class="reports-empty">Sin ventas registradas en el período seleccionado.</td>
+                                <td colspan="10" class="reports-empty reports-empty--cell">Sin ventas registradas en el período seleccionado.</td>
                             </tr>
                         </tbody>
                     </table>
@@ -447,149 +379,3 @@ onMounted(() => {
     </section>
 </template>
 
-<style scoped>
-    .reports-hint {
-        margin: 0;
-        font-size: 0.82rem;
-        color: var(--text-secondary);
-    }
-
-    .reports-filters {
-        display: grid;
-        grid-template-columns: repeat(4, minmax(0, 1fr)) auto;
-        gap: 0.6rem;
-        align-items: end;
-    }
-
-    .reports-filter-btn {
-        margin-bottom: 0.05rem;
-    }
-
-    .reports-period {
-        margin: 0;
-        font-size: 0.84rem;
-        font-weight: 700;
-        color: var(--text-primary);
-    }
-
-    .reports-two-columns {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 0.8rem;
-        width: 100%;
-        min-width: 0;
-    }
-
-    .reports-card {
-        padding: 1rem 1.1rem;
-        min-width: 0;
-        overflow: hidden;
-    }
-
-    .reports-card h4 {
-        margin: 0 0 0.7rem;
-        font-family: var(--font-display);
-        font-style: italic;
-        font-size: 1rem;
-        font-weight: 600;
-        color: var(--text-primary);
-    }
-
-    .reports-card__head {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 0.6rem;
-        flex-wrap: wrap;
-        margin-bottom: 0.7rem;
-    }
-
-    .reports-card__head h4 {
-        margin: 0;
-    }
-
-    .reports-table-wrap {
-        overflow-x: auto;
-        min-width: 0;
-    }
-
-    .reports-table {
-        width: 100%;
-        border-collapse: collapse;
-        font-size: 0.84rem;
-        color: var(--text-primary);
-    }
-
-    .reports-table th {
-        padding: 0.45rem 0.5rem;
-        border-bottom: 1px solid var(--border-subtle);
-        color: var(--text-secondary);
-        font-size: 0.7rem;
-        font-weight: 700;
-        letter-spacing: 0.05em;
-        text-transform: uppercase;
-        text-align: left;
-        white-space: nowrap;
-    }
-
-    .reports-table td {
-        padding: 0.5rem;
-        border-bottom: 1px solid var(--border-subtle);
-        vertical-align: top;
-    }
-
-    .reports-table .is-right {
-        text-align: right;
-    }
-
-    .reports-table--sales {
-        min-width: 760px;
-    }
-
-    .reports-table--compact {
-        min-width: 640px;
-    }
-
-    .reports-empty {
-        color: var(--text-secondary);
-        text-align: center;
-    }
-
-    @media (max-width: 900px) {
-        .reports-filters {
-            grid-template-columns: 1fr 1fr;
-        }
-
-        .reports-two-columns {
-            grid-template-columns: minmax(0, 1fr);
-        }
-    }
-
-    @media (max-width: 560px) {
-        .reports-filters {
-            grid-template-columns: 1fr;
-        }
-    }
-
-    @media print {
-        .reports-filters,
-        .reports-hint,
-        .catalog-toolbar__actions {
-            display: none !important;
-        }
-
-        .reports-table-wrap {
-            overflow-x: visible;
-        }
-
-        .reports-table--sales,
-        .reports-table--compact {
-            min-width: 0;
-        }
-
-        .reports-card,
-        .report-charts > article {
-            break-inside: avoid;
-        }
-    }
-</style>

@@ -41,7 +41,7 @@ public sealed class AuthService : IAuthService
 
         if (user is null)
         {
-            throw new DomainRuleException("Correo o contrasena incorrectos.");
+            throw new UnauthorizedAccessException("Correo o contrasena incorrectos.");
         }
 
         if (!user.IsActive)
@@ -51,7 +51,7 @@ public sealed class AuthService : IAuthService
 
         if (!VerifyPassword(request.Password, user.PasswordHash))
         {
-            throw new DomainRuleException("Correo o contrasena incorrectos.");
+            throw new UnauthorizedAccessException("Correo o contrasena incorrectos.");
         }
 
         var roleName = user.Role?.Name ?? UserRules.RoleReception;

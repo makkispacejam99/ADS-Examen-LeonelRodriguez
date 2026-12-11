@@ -1,5 +1,6 @@
 <script setup>
 import { computed, onMounted, onUnmounted, ref } from "vue";
+import { usePanelPosition } from "../../composables/usePanelPosition";
 
 defineOptions({ inheritAttrs: false });
 
@@ -30,6 +31,14 @@ const emit = defineEmits(["update:modelValue", "change"]);
 
 const isOpen = ref(false);
 const root = ref(null);
+const trigger = ref(null);
+const panel = ref(null);
+const { panelStyle, refreshPosition } = usePanelPosition({
+    isOpen,
+    trigger,
+    panel,
+    matchWidth: true
+});
 
 const selectedLabel = computed(() => {
     const found = props.options.find((option) => String(option.value) === String(props.modelValue));
@@ -51,6 +60,7 @@ function handleKeydown(event) {
 function toggle() {
     if (!props.disabled) {
         isOpen.value = !isOpen.value;
+        refreshPosition();
     }
 }
 
@@ -74,6 +84,7 @@ onUnmounted(() => {
 <template>
     <div ref="root" class="cfield" :class="{ 'cfield--open': isOpen }">
         <button :id="props.id"
+                ref="trigger"
                 type="button"
                 class="cfield__trigger"
                 v-bind="$attrs"
@@ -87,22 +98,24 @@ onUnmounted(() => {
             <span class="material-symbols-rounded cfield__chevron" aria-hidden="true">expand_more</span>
         </button>
 
-        <ul v-if="isOpen" class="cfield__panel" role="listbox">
-            <li v-for="option in props.options" :key="option.value">
-                <button type="button"
-                        class="cfield__option"
-                        :class="{ 'cfield__option--active': String(props.modelValue) === String(option.value) }"
-                        role="option"
-                        :aria-selected="String(props.modelValue) === String(option.value)"
-                        @click="choose(option.value)">
-                    <span>{{ option.label }}</span>
-                    <span v-if="String(props.modelValue) === String(option.value)"
-                          class="material-symbols-rounded"
-                          aria-hidden="true">check</span>
-                </button>
-            </li>
+        <Teleport to="body">
+            <ul v-if="isOpen" ref="panel" class="cfield__panel" role="listbox" :style="panelStyle">
+                <li v-for="option in props.options" :key="option.value">
+                    <button type="button"
+                            class="cfield__option"
+                            :class="{ 'cfield__option--active': String(props.modelValue) === String(option.value) }"
+                            role="option"
+                            :aria-selected="String(props.modelValue) === String(option.value)"
+                            @click="choose(option.value)">
+                        <span>{{ option.label }}</span>
+                        <span v-if="String(props.modelValue) === String(option.value)"
+                              class="material-symbols-rounded"
+                              aria-hidden="true">check</span>
+                    </button>
+                </li>
 
-            <li v-if="!props.options.length" class="cfield__empty">Sin opciones disponibles.</li>
-        </ul>
+                <li v-if="!props.options.length" class="cfield__empty">Sin opciones disponibles.</li>
+            </ul>
+        </Teleport>
     </div>
 </template>

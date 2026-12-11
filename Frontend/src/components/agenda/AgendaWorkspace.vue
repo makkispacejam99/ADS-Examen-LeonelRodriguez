@@ -5,6 +5,7 @@ import { formatTime12h } from "../../data/time";
 import { canManageClients } from "../../services/authService";
 import { cancelAppointment, getAppointments, updateAppointmentStatus } from "../../services/appointmentService";
 import AppointmentCancelDialog from "./AppointmentCancelDialog.vue";
+import AppointmentCreatedDialog from "./AppointmentCreatedDialog.vue";
 import AppointmentForm from "./AppointmentForm.vue";
 import DateField from "../ui/DateField.vue";
 import SelectField from "../ui/SelectField.vue";
@@ -54,6 +55,7 @@ const showForm = ref(false);
 const busyId = ref(null);
 const cancelTarget = ref(null);
 const listVersion = ref(0);
+const showCreatedNotice = ref(false);
 
 const dateLabel = computed(() => {
     const date = new Date(`${selectedDate.value}T12:00:00`);
@@ -190,6 +192,7 @@ async function saveCancellation(cancellation) {
 async function handleCreated() {
     showForm.value = false;
     await load();
+    showCreatedNotice.value = true;
 }
 
 watch(selectedDate, load);
@@ -329,5 +332,7 @@ onMounted(load);
                                  :busy="busyId === cancelTarget.row.id"
                                  @confirm="saveCancellation($event)"
                                  @cancel="cancelTarget = null" />
+
+        <AppointmentCreatedDialog v-if="showCreatedNotice" @close="showCreatedNotice = false" />
     </section>
 </template>

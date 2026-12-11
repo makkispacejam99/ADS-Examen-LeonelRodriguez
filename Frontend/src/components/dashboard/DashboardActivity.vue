@@ -187,11 +187,22 @@ function formatTime(value) {
 
     @media (max-width: 640px) {
         .agenda-row {
-            flex-wrap: wrap;
+            gap: 0.5rem;
+            padding: 0.45rem 0.6rem;
+        }
+
+        .agenda-time {
+            width: auto;
+            font-size: 0.92rem;
         }
 
         .agenda-info {
-            flex-basis: calc(100% - 112px);
+            flex: 0 1 auto;
+        }
+
+        .agenda-status {
+            padding: 0.22rem 0.55rem;
+            font-size: 0.7rem;
         }
     }
 </style>
