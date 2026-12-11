@@ -134,6 +134,8 @@ dotnet run
 
 `database update` crea la base y aplica las 12 migraciones en orden. La API queda escuchando en `http://localhost:5258`, Swagger está en `http://localhost:5258/swagger` para probar los endpoints con el botón *Authorize*.
 
+Importante: levantar con http y no https
+
 ### 3. Levantá Vue (Previamente debe estar instalado node.js)
 
 En otra terminal, desde la raíz:

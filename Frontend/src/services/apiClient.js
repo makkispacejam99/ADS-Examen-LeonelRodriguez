@@ -1,4 +1,4 @@
-const API_BASE_URL = (import.meta.env.VITE_API_URL || "http://localhost:5258").replace(/\/$/, "");
+const API_BASE_URL = (import.meta.env.VITE_API_URL || "").replace(/\/$/, "");
 
 let authToken = null;
 let unauthorizedHandler = null;
@@ -53,7 +53,7 @@ function resolveErrorMessage(status, payload) {
 }
 
 export async function apiRequest(path, { method = "GET", body, query } = {}) {
-    const url = new URL(`${API_BASE_URL}${path.startsWith("/") ? path : `/${path}`}`);
+    const url = new URL(`${API_BASE_URL}${path.startsWith("/") ? path : `/${path}`}`, window.location.origin);
 
     Object.entries(query || {}).forEach(([key, value]) => {
         if (value !== undefined && value !== null && value !== "") {
