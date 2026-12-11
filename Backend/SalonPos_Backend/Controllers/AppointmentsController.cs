@@ -81,7 +81,8 @@ public class AppointmentsController : ControllerBase
                 ServiceName = d.Service?.Name ?? string.Empty,
                 Quantity = d.Quantity,
                 UnitPrice = d.UnitPrice,
-                Subtotal = d.Subtotal
+                Subtotal = d.Subtotal,
+                DurationMinutes = d.Service?.DurationMinutes ?? AppointmentRules.SlotIncrementMinutes
             }).ToList()
         };
     }

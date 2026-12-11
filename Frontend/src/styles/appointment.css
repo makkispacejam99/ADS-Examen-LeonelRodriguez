@@ -84,6 +84,15 @@
     border-color: var(--accent-primary);
 }
 
+.appointment-slot--busy,
+.appointment-slot--busy:hover {
+    opacity: 0.4;
+    cursor: not-allowed;
+    text-decoration: line-through;
+    border-style: dashed;
+    color: var(--text-secondary);
+}
+
 .appointment-slot--active,
 .appointment-slot--active:hover {
     background-color: var(--accent-primary);

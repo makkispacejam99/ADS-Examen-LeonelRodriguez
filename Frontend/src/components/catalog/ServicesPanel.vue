@@ -4,6 +4,7 @@ import { deleteService, getCategories, getServices } from "../../services/catalo
 import ConfirmDialog from "../ui/ConfirmDialog.vue";
 import FilterMenu from "../ui/FilterMenu.vue";
 import ServiceForm from "./ServiceForm.vue";
+import SuccessDialog from "../ui/SuccessDialog.vue";
 
 const props = defineProps({
     canManage: {
@@ -46,6 +47,9 @@ const isSaving = ref(false);
 const showForm = ref(false);
 const editingItem = ref(null);
 const deleteTarget = ref(null);
+const showSuccess = ref(false);
+const successTitle = ref("Guardado correctamente");
+const successMessage = ref("");
 
 let searchTimerId = null;
 
@@ -138,8 +142,16 @@ function openEdit(item) {
 }
 
 async function handleSaved() {
+    const wasEditing = Boolean(editingItem.value);
+    const name = editingItem.value?.name || "";
     showForm.value = false;
+    editingItem.value = null;
     await load();
+    successTitle.value = wasEditing ? "Servicio actualizado" : "Servicio creado";
+    successMessage.value = name
+        ? (wasEditing ? `Se guardaron los cambios de ${name}.` : `Se creó el servicio ${name}.`)
+        : "El servicio se guardó correctamente.";
+    showSuccess.value = true;
 }
 
 async function confirmDelete() {
@@ -340,5 +352,10 @@ onUnmounted(() => {
                        :busy="isSaving"
                        @confirm="confirmDelete"
                        @cancel="deleteTarget = null" />
+
+        <SuccessDialog v-if="showSuccess"
+                       :title="successTitle"
+                       :message="successMessage"
+                       @close="showSuccess = false" />
     </section>
 </template>

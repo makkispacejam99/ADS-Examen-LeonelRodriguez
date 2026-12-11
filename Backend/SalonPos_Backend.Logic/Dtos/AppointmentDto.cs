@@ -10,6 +10,7 @@ public class AppointmentDetailItemDto
     public int Quantity { get; set; }
     public decimal UnitPrice { get; set; }
     public decimal Subtotal { get; set; }
+    public int DurationMinutes { get; set; }
 }
 
 public class AppointmentResponseDto

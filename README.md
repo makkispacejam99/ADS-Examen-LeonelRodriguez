@@ -301,6 +301,10 @@ Gestión y reportes:
 
 ![Gestión](Screenshots/gestion.png)
 
+Diagrama Entidad Relacion:
+
+![Diagrama Entidad Relacion](Screenshots/diagrama.png)
+
 ## Tablero de Trello
 
 Link al tablero de Trello:

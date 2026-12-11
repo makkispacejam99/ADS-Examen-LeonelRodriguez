@@ -2,7 +2,7 @@
 import { computed, onMounted, ref } from "vue";
 import { getClients } from "../../services/clientService";
 import { getSchedules, getServices, getStylists } from "../../services/catalogService";
-import { createAppointment } from "../../services/appointmentService";
+import { createAppointment, getAppointments } from "../../services/appointmentService";
 import { useStylistAvailability } from "../../composables/useStylistAvailability";
 import { formatTime12h } from "../../data/time";
 import ClientForm from "../catalog/ClientForm.vue";
@@ -30,6 +30,7 @@ const clients = ref([]);
 const stylists = ref([]);
 const services = ref([]);
 const schedules = ref([]);
+const dayAppointments = ref([]);
 const selectedServiceId = ref("");
 const isLoading = ref(true);
 const loadError = ref("");
@@ -86,10 +87,11 @@ const totalMinutes = computed(() =>
     pickedServices.value.reduce((sum, service) => sum + service.durationMinutes * service.quantity, 0)
 );
 
-const { selectedDayName, stylistOptions, availableSlots } = useStylistAvailability({
+const { selectedDayName, stylistOptions, availableSlots, freeSlots, isFreeTime, isSlotFree } = useStylistAvailability({
     form,
     stylists,
     schedules,
+    appointments: dayAppointments,
     totalMinutes
 });
 
@@ -170,6 +172,10 @@ function validateForm() {
         return "Indicá la fecha y la hora de la cita.";
     }
 
+    if (form.value.stylistId && !isFreeTime(form.value.time)) {
+        return "Esa hora ya está ocupada para este estilista. Elegí una hora libre.";
+    }
+
     if (!form.value.services.length) {
         return "Agregá al menos un servicio a la cita.";
     }
@@ -179,17 +185,19 @@ function validateForm() {
 
 async function loadCatalog() {
     try {
-        const [clientList, stylistList, serviceList, scheduleList] = await Promise.all([
+        const [clientList, stylistList, serviceList, scheduleList, appointmentList] = await Promise.all([
             getClients(),
             getStylists(),
             getServices(),
-            getSchedules()
+            getSchedules(),
+            getAppointments({ date: props.date })
         ]);
 
         clients.value = clientList;
         stylists.value = stylistList;
         services.value = serviceList;
         schedules.value = scheduleList;
+        dayAppointments.value = appointmentList;
     } catch (error) {
         loadError.value = error.message;
     } finally {
@@ -285,17 +293,22 @@ onMounted(loadCatalog);
 
                 <div class="catalog-form__field">
                     <label class="catalog-form__label" for="appointment-time">Hora de inicio</label>
-                    <TimeField id="appointment-time" v-model="form.time" />
+                    <TimeField id="appointment-time" v-model="form.time" :is-time-disabled="form.stylistId ? (time) => !isFreeTime(time) : null" />
                     <div v-if="availableSlots.length" class="appointment-slots">
                         <button v-for="slot in availableSlots"
                                 :key="slot"
                                 type="button"
                                 class="appointment-slot"
-                                :class="{ 'appointment-slot--active': form.time === slot }"
+                                :class="{ 'appointment-slot--active': form.time === slot && isSlotFree(slot), 'appointment-slot--busy': !isSlotFree(slot) }"
+                                :disabled="!isSlotFree(slot)"
+                                :title="isSlotFree(slot) ? undefined : 'Horario ocupado por otra cita'"
                                 @click="form.time = slot">
                             {{ formatTime12h(slot) }}
                         </button>
                     </div>
+                    <span v-else-if="form.stylistId && availableSlots.length && !freeSlots.length" class="catalog-form__hint">
+                        Todas las horas de este estilista ya están ocupadas. Elegí otro estilista u otro día.
+                    </span>
                     <span v-else-if="form.stylistId" class="catalog-form__hint">
                         El servicio no cabe en el horario del estilista para ese día.
                     </span>

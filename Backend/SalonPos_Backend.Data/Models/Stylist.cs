@@ -1,6 +1,6 @@
 ﻿namespace SalonPos_Backend.Data.Models;
 
-public class Stylist
+public class Stylist : ISeedEntity
 {
     public int Id { get; set; }
     public string FullName { get; set; } = string.Empty;

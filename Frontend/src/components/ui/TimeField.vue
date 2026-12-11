@@ -12,9 +12,13 @@ const props = defineProps({
         type: String,
         default: "Elegí una hora"
     },
-    disabled: {
+        disabled: {
         type: Boolean,
         default: false
+    },
+    isTimeDisabled: {
+        type: Function,
+        default: null
     },
     id: {
         type: String,
@@ -96,15 +100,75 @@ function toggle() {
     }
 }
 
+function isDisabledTime(hour24, minute) {
+    if (!props.isTimeDisabled) {
+        return false;
+    }
+
+    return props.isTimeDisabled(`${String(hour24).padStart(2, "0")}:${minute}`);
+}
+
+function isHourDisabled(hour12) {
+    if (!props.isTimeDisabled) {
+        return false;
+    }
+
+    return isDisabledTime(toHour24(hour12, currentPeriod.value), currentMinute.value || "00");
+}
+
+function isMinuteDisabled(minute) {
+    if (!props.isTimeDisabled) {
+        return false;
+    }
+
+    return isDisabledTime(toHour24(currentHour12.value || "09", currentPeriod.value), minute);
+}
+
+function isPeriodDisabled(period) {
+    if (!props.isTimeDisabled) {
+        return false;
+    }
+
+    return isDisabledTime(toHour24(currentHour12.value || "09", period), currentMinute.value || "00");
+}
+
+function hasFreeTime() {
+    if (!props.isTimeDisabled) {
+        return true;
+    }
+
+    for (let hour = 0; hour < 24; hour += 1) {
+        for (let minute = 0; minute < 60; minute += 5) {
+            if (!isDisabledTime(hour, String(minute).padStart(2, "0"))) {
+                return true;
+            }
+        }
+    }
+
+    return false;
+}
+
 function pickHour(hour12) {
+    if (isHourDisabled(hour12)) {
+        return;
+    }
+
     emitTime(toHour24(hour12, currentPeriod.value), currentMinute.value || "00");
 }
 
 function pickPeriod(period) {
+    if (isPeriodDisabled(period)) {
+        return;
+    }
+
     emitTime(toHour24(currentHour12.value || "09", period), currentMinute.value || "00");
 }
 
 function pickMinute(minute) {
+    if (isMinuteDisabled(minute)) {
+        return;
+    }
+
     emitTime(toHour24(currentHour12.value || "09", currentPeriod.value), minute);
     isOpen.value = false;
 }
@@ -157,7 +221,9 @@ onUnmounted(() => {
                             :key="hour"
                             type="button"
                             class="ctime__cell"
-                            :class="{ 'ctime__cell--active': hour === currentHour12 }"
+                            :class="{ 'ctime__cell--active': hour === currentHour12 && !isHourDisabled(hour), 'ctime__cell--busy': isHourDisabled(hour) }"
+                            :disabled="isHourDisabled(hour)"
+                            :title="isHourDisabled(hour) ? 'Horario ocupado por otra cita' : undefined"
                             @click="pickHour(hour)">
                         {{ hour }}
                     </button>
@@ -169,7 +235,9 @@ onUnmounted(() => {
                             :key="minute"
                             type="button"
                             class="ctime__cell"
-                            :class="{ 'ctime__cell--active': minute === currentMinute }"
+                            :class="{ 'ctime__cell--active': minute === currentMinute && !isMinuteDisabled(minute), 'ctime__cell--busy': isMinuteDisabled(minute) }"
+                            :disabled="isMinuteDisabled(minute)"
+                            :title="isMinuteDisabled(minute) ? 'Horario ocupado por otra cita' : undefined"
                             @click="pickMinute(minute)">
                         {{ minute }}
                     </button>
@@ -181,11 +249,15 @@ onUnmounted(() => {
                             :key="period"
                             type="button"
                             class="ctime__cell"
-                            :class="{ 'ctime__cell--active': period === currentPeriod }"
+                            :class="{ 'ctime__cell--active': period === currentPeriod && !isPeriodDisabled(period), 'ctime__cell--busy': isPeriodDisabled(period) }"
+                            :disabled="isPeriodDisabled(period)"
+                            :title="isPeriodDisabled(period) ? 'Horario ocupado por otra cita' : undefined"
                             @click="pickPeriod(period)">
                         {{ period.toLowerCase() }}
                     </button>
                 </div>
+                <p v-if="props.isTimeDisabled && !hasFreeTime()" class="ctime__note">Todas las horas están ocupadas para este estilista.</p>
+                <p v-else-if="props.isTimeDisabled" class="ctime__note">Las horas opacas ya están ocupadas.</p>
             </div>
         </Teleport>
     </div>

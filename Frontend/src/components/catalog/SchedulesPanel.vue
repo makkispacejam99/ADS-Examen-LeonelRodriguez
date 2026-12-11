@@ -13,6 +13,7 @@ import FilterMenu from "../ui/FilterMenu.vue";
 import ModalShell from "../ui/ModalShell.vue";
 import SelectField from "../ui/SelectField.vue";
 import TimeField from "../ui/TimeField.vue";
+import SuccessDialog from "../ui/SuccessDialog.vue";
 
 const props = defineProps({
     canManage: {
@@ -45,6 +46,9 @@ const isSaving = ref(false);
 const showForm = ref(false);
 const editingId = ref(null);
 const deleteTarget = ref(null);
+const showSuccess = ref(false);
+const successTitle = ref("Guardado correctamente");
+const successMessage = ref("");
 const form = ref(emptyForm());
 
 const formTitle = computed(() => (editingId.value ? "Editar horario" : "Nuevo horario"));
@@ -192,6 +196,8 @@ async function submit() {
             endTime: toApiTime(form.value.endTime)
         };
 
+        const wasEditing = Boolean(editingId.value);
+
         if (editingId.value) {
             await updateSchedule(editingId.value, payload);
         } else {
@@ -201,6 +207,11 @@ async function submit() {
         showForm.value = false;
         await load();
         await loadStylists();
+        successTitle.value = wasEditing ? "Horario actualizado" : "Horario creado";
+        successMessage.value = wasEditing
+            ? "Se guardaron los cambios del horario."
+            : "Se creó el horario correctamente.";
+        showSuccess.value = true;
     } catch (error) {
         formError.value = error.message;
     } finally {
@@ -384,5 +395,10 @@ onMounted(() => {
                        :busy="isSaving"
                        @confirm="confirmDelete"
                        @cancel="deleteTarget = null" />
+
+        <SuccessDialog v-if="showSuccess"
+                       :title="successTitle"
+                       :message="successMessage"
+                       @close="showSuccess = false" />
     </section>
 </template>

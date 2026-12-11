@@ -9,6 +9,7 @@ import {
 import ConfirmDialog from "../ui/ConfirmDialog.vue";
 import FilterMenu from "../ui/FilterMenu.vue";
 import ModalShell from "../ui/ModalShell.vue";
+import SuccessDialog from "../ui/SuccessDialog.vue";
 
 const props = defineProps({
     canManage: {
@@ -40,6 +41,9 @@ const isSaving = ref(false);
 const showForm = ref(false);
 const editingId = ref(null);
 const deleteTarget = ref(null);
+const showSuccess = ref(false);
+const successTitle = ref("Guardado correctamente");
+const successMessage = ref("");
 const form = ref(emptyForm());
 
 let searchTimerId = null;
@@ -130,6 +134,9 @@ async function submit() {
             isActive: form.value.isActive
         };
 
+        const wasEditing = Boolean(editingId.value);
+        const name = payload.fullName;
+
         if (editingId.value) {
             await updateStylist(editingId.value, payload);
         } else {
@@ -138,6 +145,9 @@ async function submit() {
 
         showForm.value = false;
         await load();
+        successTitle.value = wasEditing ? "Estilista actualizado" : "Estilista creado";
+        successMessage.value = wasEditing ? `Se guardaron los cambios de ${name}.` : `Se creó el estilista ${name}.`;
+        showSuccess.value = true;
     } catch (error) {
         formError.value = error.message;
     } finally {
@@ -310,5 +320,10 @@ onUnmounted(() => {
                        :busy="isSaving"
                        @confirm="confirmDelete"
                        @cancel="deleteTarget = null" />
+
+        <SuccessDialog v-if="showSuccess"
+                       :title="successTitle"
+                       :message="successMessage"
+                       @close="showSuccess = false" />
     </section>
 </template>

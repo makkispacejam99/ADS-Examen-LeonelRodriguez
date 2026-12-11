@@ -2,11 +2,13 @@ using System.Text;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
 using SalonPos_Backend.Data;
 using SalonPos_Backend.Infrastructure.Middleware;
 using SalonPos_Backend.Logic;
+using AppDbContext = SalonPos_Backend.Data.DbContext;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -114,5 +116,14 @@ app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
+
+if (app.Environment.IsDevelopment())
+{
+    using var scope = app.Services.CreateScope();
+    var dbContext = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+    var logger = scope.ServiceProvider.GetRequiredService<ILogger<Program>>();
+    await dbContext.Database.MigrateAsync();
+    await DevelopmentSeeder.SeedAsync(dbContext, logger);
+}
 
 app.Run();

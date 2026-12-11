@@ -3,6 +3,7 @@ import { computed, onMounted, ref } from "vue";
 import { getUsers, updateUser } from "../../services/userService";
 import ModalShell from "../ui/ModalShell.vue";
 import SelectField from "../ui/SelectField.vue";
+import SuccessDialog from "../ui/SuccessDialog.vue";
 import UserDeleteDialog from "./UserDeleteDialog.vue";
 import UserForm from "./UserForm.vue";
 
@@ -31,6 +32,9 @@ const confirmUser = ref(null);
 const deleteTarget = ref(null);
 const isToggling = ref(false);
 const toggleError = ref("");
+const showSuccess = ref(false);
+const successTitle = ref("Guardado correctamente");
+const successMessage = ref("");
 
 const activeRoleCounts = computed(() => {
     const counts = {};
@@ -80,10 +84,14 @@ function openEdit(user) {
 }
 
 async function handleSaved(message) {
+    const wasEditing = Boolean(editingUser.value);
     showForm.value = false;
     editingUser.value = null;
-    notice.value = message;
+    notice.value = "";
     await load();
+    successTitle.value = wasEditing ? "Usuario actualizado" : "Usuario creado";
+    successMessage.value = message || "El usuario se guardó correctamente.";
+    showSuccess.value = true;
 }
 
 function isProtected(user) {
@@ -300,6 +308,11 @@ onMounted(load);
                           :user="deleteTarget"
                           @deleted="handleDeleted"
                           @cancel="deleteTarget = null" />
+
+        <SuccessDialog v-if="showSuccess"
+                       :title="successTitle"
+                       :message="successMessage"
+                       @close="showSuccess = false" />
     </section>
 </template>
 

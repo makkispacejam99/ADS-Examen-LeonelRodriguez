@@ -6,6 +6,7 @@ import FilterMenu from "../ui/FilterMenu.vue";
 import ModalShell from "../ui/ModalShell.vue";
 import SelectField from "../ui/SelectField.vue";
 import ProductForm from "./ProductForm.vue";
+import SuccessDialog from "../ui/SuccessDialog.vue";
 
 const props = defineProps({
     refreshKey: { type: Number, default: 0 }
@@ -41,6 +42,9 @@ const isSaving = ref(false);
 const showForm = ref(false);
 const editingItem = ref(null);
 const adjustTarget = ref(null);
+const showSuccess = ref(false);
+const successTitle = ref("Guardado correctamente");
+const successMessage = ref("");
 const adjustForm = ref({ deltaQuantity: "", notes: "" });
 const adjustError = ref("");
 
@@ -146,9 +150,16 @@ function openEdit(item) {
 }
 
 async function handleSaved() {
+    const wasEditing = Boolean(editingItem.value);
+    const name = editingItem.value?.name || "";
     showForm.value = false;
     editingItem.value = null;
     await load();
+    successTitle.value = wasEditing ? "Producto actualizado" : "Producto creado";
+    successMessage.value = name
+        ? (wasEditing ? `Se guardaron los cambios de ${name}.` : `Se creó el producto ${name}.`)
+        : "El producto se guardó correctamente.";
+    showSuccess.value = true;
 }
 
 function openAdjust(item) {
@@ -173,8 +184,14 @@ async function submitAdjust() {
             deltaQuantity: delta,
             notes: adjustForm.value.notes.trim() || null
         });
+        const adjustedName = adjustTarget.value?.name || "";
         adjustTarget.value = null;
         await load();
+        successTitle.value = "Stock ajustado";
+        successMessage.value = adjustedName
+            ? `Se actualizó el stock de ${adjustedName}.`
+            : "Se actualizó el stock correctamente.";
+        showSuccess.value = true;
     } catch (error) {
         adjustError.value = error.message;
     } finally {
@@ -392,6 +409,11 @@ onMounted(load);
                 </div>
             </form>
         </ModalShell>
+
+        <SuccessDialog v-if="showSuccess"
+                       :title="successTitle"
+                       :message="successMessage"
+                       @close="showSuccess = false" />
     </section>
 </template>
 

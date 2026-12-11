@@ -2,6 +2,7 @@
 import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import { getSuppliers } from "../../services/inventoryService";
 import SupplierForm from "./SupplierForm.vue";
+import SuccessDialog from "../ui/SuccessDialog.vue";
 
 const props = defineProps({
     refreshKey: { type: Number, default: 0 }
@@ -14,6 +15,9 @@ const isLoading = ref(true);
 const loadError = ref("");
 const showForm = ref(false);
 const editingItem = ref(null);
+const showSuccess = ref(false);
+const successTitle = ref("Guardado correctamente");
+const successMessage = ref("");
 
 let searchTimerId = null;
 
@@ -56,9 +60,16 @@ function openEdit(item) {
 }
 
 async function handleSaved() {
+    const wasEditing = Boolean(editingItem.value);
+    const name = editingItem.value?.name || "";
     showForm.value = false;
     editingItem.value = null;
     await load();
+    successTitle.value = wasEditing ? "Proveedor actualizado" : "Proveedor creado";
+    successMessage.value = name
+        ? (wasEditing ? `Se guardaron los cambios de ${name}.` : `Se creó el proveedor ${name}.`)
+        : "El proveedor se guardó correctamente.";
+    showSuccess.value = true;
 }
 
 watch(search, () => {
@@ -148,5 +159,10 @@ onUnmounted(() => {
                       :supplier="editingItem"
                       @close="showForm = false; editingItem = null"
                       @saved="handleSaved" />
+
+        <SuccessDialog v-if="showSuccess"
+                       :title="successTitle"
+                       :message="successMessage"
+                       @close="showSuccess = false" />
     </section>
 </template>

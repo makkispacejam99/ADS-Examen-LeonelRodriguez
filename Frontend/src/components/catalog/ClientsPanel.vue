@@ -5,6 +5,7 @@ import ClientForm from "./ClientForm.vue";
 import ConfirmDialog from "../ui/ConfirmDialog.vue";
 import FilterMenu from "../ui/FilterMenu.vue";
 import ModalShell from "../ui/ModalShell.vue";
+import SuccessDialog from "../ui/SuccessDialog.vue";
 
 const props = defineProps({
     canManage: {
@@ -35,6 +36,9 @@ const isSaving = ref(false);
 const showForm = ref(false);
 const editingItem = ref(null);
 const deleteTarget = ref(null);
+const showSuccess = ref(false);
+const successTitle = ref("Guardado correctamente");
+const successMessage = ref("");
 
 let searchTimerId = null;
 
@@ -79,10 +83,17 @@ function openEdit(item) {
     showForm.value = true;
 }
 
-async function handleSaved() {
+async function handleSaved(client) {
+    const wasEditing = Boolean(editingItem.value);
+    const name = client?.fullName || editingItem.value?.fullName || "";
     showForm.value = false;
     editingItem.value = null;
     await load();
+    successTitle.value = wasEditing ? "Cliente actualizado" : "Cliente creado";
+    successMessage.value = name
+        ? (wasEditing ? `Se guardaron los cambios de ${name}.` : `Se creó el cliente ${name}.`)
+        : "El cliente se guardó correctamente.";
+    showSuccess.value = true;
 }
 
 async function confirmDelete() {
@@ -222,5 +233,10 @@ onUnmounted(() => {
                        :busy="isSaving"
                        @confirm="confirmDelete"
                        @cancel="deleteTarget = null" />
+
+        <SuccessDialog v-if="showSuccess"
+                       :title="successTitle"
+                       :message="successMessage"
+                       @close="showSuccess = false" />
     </section>
 </template>
